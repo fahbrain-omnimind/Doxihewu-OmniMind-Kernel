@@ -6,6 +6,14 @@ Todas as alterações notáveis, evoluções de código e publicações científ
 
 ---
 
+## [2026-12-01] — Tier `omnimind_native` em `sovereign_kuramoto` e Paridade GitHub ↔ GitLab
+
+### Alterado / Sincronizado
+- `src/kernel/sovereign_kuramoto/__init__.py`: prioridade de importação atualizada para tentar `omnimind_native` primeiro (seguido pelo cdylib legado `omnimind_sovereign_kuramoto` e fallback Python), adicionando `rust_tier()` em paridade com o runtime.
+- Paridade de histórico restaurada entre GitHub (`fahbrain-omnimind/Doxihewu-OmniMind-Kernel`) e GitLab (`zephyrix/Doxihewu-OmniMind-Kernel`).
+
+---
+
 ## [2026-11-26 / 2026-11-27] — Portal Científico, Wiki, *Computação Psicanalítica v3.0* e Auditoria de Código
 
 ### Adicionado

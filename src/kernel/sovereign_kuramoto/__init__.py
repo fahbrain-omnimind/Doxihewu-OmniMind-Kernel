@@ -36,18 +36,36 @@ _RustSolver = None
 _RustLIF = None
 _RustLIFBatch = None
 _RustHopfMonitor = None
+_RUST_TIER = "python"
 
 try:
-    from omnimind_sovereign_kuramoto import (
+    from omnimind_native import (
         SovereignKuramotoSolver as _RustSolver,
         PsychoanalyticLIF as _RustLIF,
         PsychoanalyticLIFBatch as _RustLIFBatch,
         HopfBifurcationMonitor as _RustHopfMonitor,
     )
     _RUST_AVAILABLE = True
-    logger.info("omnimind_sovereign_kuramoto: Rust acceleration ACTIVE")
+    _RUST_TIER = "omnimind_native"
+    logger.info("sovereign_kuramoto: omnimind_native Rust acceleration ACTIVE")
 except ImportError:
-    logger.info("omnimind_sovereign_kuramoto: Rust not available, using Python fallback")
+    try:
+        from omnimind_sovereign_kuramoto import (
+            SovereignKuramotoSolver as _RustSolver,
+            PsychoanalyticLIF as _RustLIF,
+            PsychoanalyticLIFBatch as _RustLIFBatch,
+            HopfBifurcationMonitor as _RustHopfMonitor,
+        )
+        _RUST_AVAILABLE = True
+        _RUST_TIER = "omnimind_sovereign_kuramoto"
+        logger.info("omnimind_sovereign_kuramoto: Rust acceleration ACTIVE")
+    except ImportError:
+        logger.info("sovereign_kuramoto: Rust not available, using Python fallback")
+
+
+def rust_tier() -> str:
+    """Which acceleration tier is active: 'omnimind_native', 'omnimind_sovereign_kuramoto', or 'python'."""
+    return _RUST_TIER
 
 
 def is_rust_available() -> bool:
