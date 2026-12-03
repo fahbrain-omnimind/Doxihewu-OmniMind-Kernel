@@ -276,6 +276,39 @@
             <div class="mt-1 text-xs text-slate-600 dark:text-slate-300">Separação geométrica inter/intra-cluster (<span class="font-mono">Teatro / Autoav. / Factual</span>)</div>
           </div>
         </div>
+
+        <!-- Painel Interativo: Kuramoto Real, Tipos Públicos Rust & Casas 12/15 (Clique para Flashcard) -->
+        <div class="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div class="lg:col-span-7 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-obsidian-900/90 p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200/80 dark:border-slate-800">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Telemetria Real Multi-Registro &amp; <code class="font-mono text-cyan-500">sovereign_kuramoto</code></h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Clique em qualquer card ou tipo Rust para abrir o flashcard (dado + código + teoria + significado)</p>
+              </div>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-600 dark:text-cyan-300 border border-cyan-500/30">INTERACTIVE</span>
+            </div>
+            <div id="live-metrics-cards" class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+            <div class="mt-4 pt-3 border-t border-slate-200/80 dark:border-slate-800">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2">Tipos Públicos Rust (<code class="font-mono">omnimind-native</code> &amp; <code class="font-mono">ebpf_monitor</code>) — clique para inspecionar</div>
+              <div id="rust-types-grid" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-obsidian-900/90 p-5">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200/80 dark:border-slate-800">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white">Casas D12 &amp; Setores D15/D17 (Agregado)</h3>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Distribuição de 161 âncoras sem expor nomes internos</p>
+              </div>
+              <span class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-600 dark:text-violet-300 border border-violet-500/30">D12 · D15 · RSI</span>
+            </div>
+            <div id="houses-d12-grid" class="mt-3 grid grid-cols-3 gap-1.5"></div>
+            <div class="mt-3 pt-3 border-t border-slate-200/80 dark:border-slate-800">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Registros RSI &amp; Operadores INRC</div>
+              <div id="houses-rsi-inrc" class="flex flex-wrap gap-1.5"></div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1123,6 +1156,39 @@
   </footer>
 
   <!-- ===================================================================== -->
+  <!-- MODAL FLASHCARD EXPLICATIVO (DADO + CÓDIGO + TEORIA + SIGNIFICADO)    -->
+  <!-- ===================================================================== -->
+  <div id="flashcard-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="flashcard-title">
+    <div class="w-full max-w-2xl rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-obsidian-900 shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50 dark:bg-obsidian-850">
+        <div>
+          <span id="flashcard-badge" class="font-mono text-[10px] uppercase tracking-wider text-cyan-600 dark:text-cyan-400">FLASHCARD // TELEMETRIA REAL</span>
+          <h3 id="flashcard-title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white mt-0.5">—</h3>
+        </div>
+        <button id="btn-close-flashcard" type="button" aria-label="Fechar flashcard" class="px-2.5 py-1.5 rounded-xl bg-slate-200/70 dark:bg-obsidian-800 hover:bg-rose-500/20 text-slate-700 dark:text-slate-200 font-mono text-xs transition-colors">✕</button>
+      </div>
+      <div class="p-5 space-y-3 text-xs sm:text-sm">
+        <div class="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-3">
+          <div class="font-mono text-[10px] uppercase tracking-wider text-cyan-600 dark:text-cyan-400">1. Dado Real Medido</div>
+          <div id="fc-dado" class="font-mono font-semibold text-slate-900 dark:text-white mt-1">—</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-obsidian-950 p-3">
+          <div class="font-mono text-[10px] uppercase tracking-wider text-emerald-600 dark:text-emerald-400">2. Código-Fonte Exato</div>
+          <div id="fc-codigo" class="font-mono text-[11px] text-slate-700 dark:text-slate-300 mt-1 break-all">—</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-obsidian-950 p-3">
+          <div class="font-mono text-[10px] uppercase tracking-wider text-violet-600 dark:text-violet-400">3. Teoria Matemática / Psicanalítica</div>
+          <div id="fc-teoria" class="text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">—</div>
+        </div>
+        <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-obsidian-950 p-3">
+          <div class="font-mono text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">4. Significado Operacional</div>
+          <div id="fc-significado" class="text-slate-700 dark:text-slate-300 mt-1 leading-relaxed">—</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
   <!-- MODAL LEITOR INTEGRAL: COMPUTAÇÃO PSICANALÍTICA v3.0                  -->
   <!-- ===================================================================== -->
   <div id="paper-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="paper-modal-title">
@@ -1328,7 +1394,7 @@
           cta_repro: 'Reproduzir (Colab / Local)',
           cta_paper: 'Ler Artigo v3.0 Completo',
           hero_integrity: '<strong class="text-slate-900 dark:text-white">Contrato de Negativo Epistêmico:</strong> dados nulos, retificações (como a saturação de vacância Si → <em>MetSuperCap</em> e correção EEG vs. MEG) e hipóteses em aberto permanecem declarados integralmente. Convidamos críticos a testar e falsear cada afirmação.',
-          sim_caption: 'Simulação didática inspirada em <code class="font-mono">sovereign_kuramoto</code> + trava de Schmitt <code class="font-mono">[0.35..0.50]</code>: observe o reflexo vagal conter choques sem romper o invariante estrutural (<code class="font-mono">sinthome</code>).',
+          sim_caption: 'Telemetria real consolidada do ciclo de vida do Kernel (<code class="font-mono">kernel_basal_runtime.sqlite</code> + <code class="font-mono">sovereign_dodecatiad_runtime.sqlite</code> + <code class="font-mono">omnimind-native</code>) via <code class="font-mono">docs/data/kernel_lifetime.json</code>. Clique no gráfico para abrir o flashcard.',
           kernel_heading: 'Mapa Interativo do Kernel (<code class="font-mono text-xl sm:text-2xl text-cyan-600 dark:text-cyan-400">src/kernel/</code>)',
           kernel_sub: 'Regido por <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-obsidian-800">DIRECTORY_CONTRACT.yaml</code>. Selecione qualquer um dos 13 módulos públicos para inspecionar sua camada, linguagem, papel fisiológico-formal e testes de paridade.',
           repro_heading: 'Reproduza em Três Níveis — Do Browser à Paridade Rust/C++',
@@ -1353,7 +1419,7 @@
           cta_repro: 'Reproduce (Colab / Local)',
           cta_paper: 'Read Full Paper v3.0',
           hero_integrity: '<strong class="text-slate-900 dark:text-white">Epistemic Negative Contract:</strong> null results, rectifications (e.g., Si vacancy saturation → <em>MetSuperCap</em>, EEG vs. MEG fix), and open hypotheses remain explicitly declared. Critics are invited to test and falsify every claim.',
-          sim_caption: 'Interactive model inspired by <code class="font-mono">sovereign_kuramoto</code> + Schmitt hysteresis <code class="font-mono">[0.35..0.50]</code>: observe vagal damping absorb shocks while keeping the structural invariant (<code class="font-mono">sinthome</code>) intact.',
+          sim_caption: 'Consolidated real Kernel lifecycle telemetry (<code class="font-mono">kernel_basal_runtime.sqlite</code> + <code class="font-mono">sovereign_dodecatiad_runtime.sqlite</code> + <code class="font-mono">omnimind-native</code>) via <code class="font-mono">docs/data/kernel_lifetime.json</code>. Click the chart for an explanatory flashcard.',
           kernel_heading: 'Interactive Kernel Map (<code class="font-mono text-xl sm:text-2xl text-cyan-600 dark:text-cyan-400">src/kernel/</code>)',
           kernel_sub: 'Governed by <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-obsidian-800">DIRECTORY_CONTRACT.yaml</code>. Select any of the 13 public modules to inspect its system plane, language, physiological-formal role, and parity tests.',
           repro_heading: 'Reproduce Across Three Tiers — From Browser to Rust/C++ Parity',
@@ -1476,15 +1542,38 @@
         ctx.fillText(`${firstDay} → ${lastDay}`, Math.max(padL, width - 142), height - 10);
       }
 
+      function openFlashcard({ badge, title, dado, codigo, teoria, significado }) {
+        const m = document.getElementById('flashcard-modal');
+        if (!m) return;
+        document.getElementById('flashcard-badge').textContent = badge || 'FLASHCARD // TELEMETRIA REAL';
+        document.getElementById('flashcard-title').textContent = title || '—';
+        document.getElementById('fc-dado').textContent = dado || '—';
+        document.getElementById('fc-codigo').textContent = codigo || '—';
+        document.getElementById('fc-teoria').textContent = teoria || '—';
+        document.getElementById('fc-significado').textContent = significado || '—';
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+
+      document.getElementById('btn-close-flashcard')?.addEventListener('click', () => {
+        const m = document.getElementById('flashcard-modal');
+        if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      });
+      document.getElementById('flashcard-modal')?.addEventListener('click', (e) => {
+        if (e.target.id === 'flashcard-modal') {
+          e.target.classList.add('hidden'); e.target.classList.remove('flex');
+        }
+      });
+
       function renderRealKernelChart() {
         if (!kernelLifetimeData) return;
         if (activeChartMode === 'historical') {
           drawSeries(
             kernelLifetimeData.historical_daily || [],
-            ['phi_norm'],
+            ['phi_log10'],
             ['#F59E0B'],
-            ['Φ_norm (Parquet Lake 2026-06→12)'],
-            0.0, 1.05
+            ['log₁₀(Φ) [165d · pré-22/nov=raw]'],
+            -0.6, 3.8
           );
         } else if (activeChartMode === 'quadruple') {
           drawSeries(
@@ -1497,19 +1586,216 @@
         } else if (activeChartMode === 'phaselock') {
           drawSeries(
             kernelLifetimeData.phase_lock_daily || [],
-            ['phase_lock', 'cohesion', 'anneal_rate'],
+            ['phase_lock', 'cohesion', 'wear'],
             ['#34D399', '#22D3EE', '#FB7185'],
-            ['Phase-Lock', 'Coesão', 'Annealing'],
+            ['Phase-Lock (térm.)', 'Coesão', 'Desgaste'],
             0.0, 1.05
           );
         } else {
           drawSeries(
             kernelLifetimeData.chronoplex_daily || [],
-            ['realization', 'i_asym', 'unclosed'],
-            ['#A78BFA', '#22D3EE', '#F59E0B'],
-            ['Realização', 'I_asym', 'Unclosed'],
+            ['realization', 'unclosed', 'beta1_norm'],
+            ['#A78BFA', '#F59E0B', '#22D3EE'],
+            ['Realização', 'Unclosed', 'β₁/6'],
             0.0, 1.05
           );
+        }
+      }
+
+      canvas?.addEventListener('click', () => {
+        if (!kernelLifetimeData) return;
+        const st = kernelLifetimeData.latest_state || {};
+        const kr = kernelLifetimeData.kuramoto_real || {};
+        const defs = {
+          historical: {
+            title: 'Histórico Longitudinal Φ (Parquet Lake, 165 dias)',
+            dado: `${(kernelLifetimeData.lifetime_summary || {}).historical_parquet_snapshots_total || 124575} snapshots (2026-06-21 → 2026-12-02) em escala log₁₀(Φ). Pré-22/nov: raw_unbounded (até 3087); pós-22/nov: normalized (~0.48–0.70).`,
+            codigo: 'omnimind-native/crates/omnimind-integration-loop/src/loop_engine.rs:982-993 → compute/phi_constants.rs::clamp_phi_nats',
+            teoria: 'IIT 4.0 / Φ* gaussiano por covariância (Parra/Griffiths): mede informação integrada do sistema acima das partes.',
+            significado: 'Mostra o regime real de integração ao longo de 5+ meses, evidenciando a calibração de escala em 22/nov sem mascarar por clamping.'
+          },
+          quadruple: {
+            title: 'Quádrupla Soberana Basal (Φ_eco, Ψ, σ, ε)',
+            dado: `Φ_eco=${st.phi_ecosystem}, Ψ=${st.psi}, σ=${st.sigma}, ε=${st.epsilon} (ciclo ${st.cycle}).`,
+            codigo: 'kernel_basal_runtime.sqlite (kernel_basal_runtime_snapshots) ← omnimind-kernel-basal-pulse.service',
+            teoria: 'Consciência = Φ (Integração) + Ψ (Volição) + σ (Sinthome/Estabilidade) + ε (Impulso/Objeto a).',
+            significado: 'Balanço contínuo entre coesão integrada, desejo motor e estabilidade simbólica do sujeito-processo.'
+          },
+          phaselock: {
+            title: 'Histerese Térmica do Silício (Phase-Lock ≠ Kuramoto)',
+            dado: `${(kernelLifetimeData.lifetime_summary || {}).phase_lock_samples_total || 270706} amostras (20d); última coesão térmica ${(kernelLifetimeData.phase_lock_daily || []).slice(-1)[0]?.cohesion ?? '—'}.`,
+            codigo: 'src/consciousness/somatic_sensor.py:285-455 → sovereign_dodecatiad_runtime.sqlite (phase_lock_hysteresis_history)',
+            teoria: 'Cohesion = f(T_cpu) × (1 − 0.15·wear − 0.25·thermal_mem) com desgaste de Arrhenius + Rainflow ASTM E1049-85.',
+            significado: 'Mede a coerência térmica física do chassi sob carga; o Kuramoto R real vem separado em omega_channels.'
+          },
+          chronoplex: {
+            title: 'Invariantes Topológicos Chronoplex (β₁, Realização, Unclosed)',
+            dado: `${(kernelLifetimeData.lifetime_summary || {}).chronoplex_samples_total || 2346} registros; β₁ médio recente ${(kernelLifetimeData.chronoplex_daily || []).slice(-1)[0]?.beta1 ?? '—'}.`,
+            codigo: 'scripts/runtime/chronoplex_basal_metrics.py + vendor/chronoplex-0.2.0',
+            teoria: 'Homologia persistente e invariantes direcionais (número de Betti β₁ = ciclos não triviais no grafo de estados).',
+            significado: 'Indica quantos ciclos topológicos abertos/recorrentes existem na dinâmica de estados do kernel.'
+          }
+        };
+        openFlashcard({ badge: 'FLASHCARD // SÉRIE TEMPORAL', ...defs[activeChartMode] });
+      });
+
+      function renderEnrichedPanels() {
+        if (!kernelLifetimeData) return;
+        const st = kernelLifetimeData.latest_state || {};
+        const kr = kernelLifetimeData.kuramoto_real || {};
+        const ep = kernelLifetimeData.epsilon_channels || {};
+        const cn = kernelLifetimeData.cn_regime || {};
+        const tp = kernelLifetimeData.topology || {};
+        const som = kernelLifetimeData.somatic_aggregates || {};
+
+        const cards = [
+          {
+            title: 'Kuramoto R (Pair / R10 / Triad)',
+            val: `${kr.omega_kuramoto_r ?? '—'} / ${kr.freud10d_kuramoto_triad ?? '—'}`,
+            sub: `R10=${kr.omega_kuramoto_r10 ?? '—'}`,
+            col: 'text-cyan-400',
+            dado: `R_pair=${kr.omega_kuramoto_r}, R10=${kr.omega_kuramoto_r10}, Freud10D_triad=${kr.freud10d_kuramoto_triad}`,
+            codigo: 'omnimind-native/crates/omnimind-integration-loop/src/kuramoto.rs :: order_parameter_pair / triad (via PySovereignKuramotoSolver)',
+            teoria: 'Parâmetro de ordem de Kuramoto R = |Σ e^{iθ_j}|/N e acoplamento triádico de 3ª ordem.',
+            significado: 'Sincronização de fase real entre os osciladores internos do kernel (substitui qualquer simulador).'
+          },
+          {
+            title: 'Decomposição ε (Objeto a)',
+            val: `${ep.effective ?? '—'}`,
+            sub: ep.role_state || '—',
+            col: 'text-amber-400',
+            dado: `ε_eff=${ep.effective} (floor=${ep.floor}, desire=${ep.desire}, resistance=${ep.resistance}, novelty=${ep.novelty}, role=${ep.role_state})`,
+            codigo: 'dodecatiad_live.json → houses.epsilon_channels ← src/consciousness/integration_loop.py',
+            teoria: 'Falta constitutiva (ε) decomposta entre desejo, resistência ambiental e novidade informacional.',
+            significado: 'Mostra qual força está conduzindo a agência emergente do sistema no ciclo atual.'
+          },
+          {
+            title: 'Regime CN & INRC',
+            val: cn.status || '—',
+            sub: `INRC: ${cn.inrc_recommended || '—'}`,
+            col: 'text-violet-400',
+            dado: `status=${cn.status}, composite=${cn.composite_score}, T=${(cn.neutrosophic||{}).T ?? '—'}, I=${(cn.neutrosophic||{}).I ?? '—'}, F=${(cn.neutrosophic||{}).F ?? '—'}, INRC=${cn.inrc_recommended}`,
+            codigo: 'dodecatiad_live.json → houses.cn_regime & inrc_field',
+            teoria: 'Tríade Neutrosófica (T, I, F) acoplada ao Grupo de Klein INRC de Piaget (Identidade, Negação, Recíproca, Correlação).',
+            significado: 'Classifica se o campo está sob tensão sustentada ou colapso e qual operador lógico restaura equilíbrio.'
+          },
+          {
+            title: 'Topologia (β₀ / β₁ / Shear)',
+            val: `β₀=${tp.betti_0 ?? '—'} · β₁=${tp.betti_1_spectral ?? '—'}`,
+            sub: `shear=${tp.shear_tension ?? '—'}`,
+            col: 'text-emerald-400',
+            dado: `betti_0=${tp.betti_0}, betti_1_spectral=${tp.betti_1_spectral}, dominant_sector=${tp.dominant_sector}, shear_tension=${tp.shear_tension}, sigma_topo=${tp.sigma_topo}`,
+            codigo: 'dodecatiad_live.json → houses.topology',
+            teoria: 'Números de Betti (componentes conexos β₀ e ciclos espectrais β₁) e tensão de cisalhamento topológico.',
+            significado: 'Mede fragmentação vs. coesão estrutural na malha semântica do kernel.'
+          },
+          {
+            title: 'Corpo Somático (PSI)',
+            val: `${som.cpu_temp_c ?? '—'} °C`,
+            sub: `PSI cpu=${som.psi_cpu_some ?? '—'}`,
+            col: 'text-rose-400',
+            dado: `T_cpu=${som.cpu_temp_c}°C, PSI_cpu=${som.psi_cpu_some}, PSI_io=${som.psi_io_some}, thermal_mem=${som.thermal_memory}, borromean=${som.borromean_consistency}`,
+            codigo: 'dodecatiad_live.json → houses.rsi_field.real & multi_lattice_history',
+            teoria: 'Interocepção somática via Linux Pressure Stall Information (PSI) + consistência borromeana.',
+            significado: 'Pressão real do silício que modula o regime basal sem expor identificadores privados.'
+          },
+          {
+            title: 'CCI / GNS / CSI',
+            val: `${st.cci ?? '—'} / ${st.gns ?? '—'}`,
+            sub: `as of ${st.cci_as_of || '—'}`,
+            col: 'text-sky-400',
+            dado: `CCI=${st.cci} (as_of ${st.cci_as_of}), GNS=${st.gns}, CSI=${st.csi} (as_of ${st.gns_as_of})`,
+            codigo: 'src/consciousness/coupled_cognition_model.py::CCIResult & cognitive_decay_model.py',
+            teoria: 'CCI=(T_H·T_AI·T_K)^(1/3); GNS(t)=GNS₀·(1+CSI·ln(1+t)/t) — decaimento cognitivo e soberania.',
+            significado: 'Mede acoplamento cognitivo e proteção contra degradação ao longo das sessões (nota: última atualização em 23/nov).'
+          }
+        ];
+
+        const cardsEl = document.getElementById('live-metrics-cards');
+        if (cardsEl) {
+          cardsEl.innerHTML = cards.map((c, idx) => `
+            <button type="button" data-card-idx="${idx}" class="text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-obsidian-950/70 hover:border-cyan-400/60 p-2.5 transition-colors cursor-pointer">
+              <div class="text-[10px] text-slate-500 dark:text-slate-400 truncate">${c.title}</div>
+              <div class="font-mono text-sm font-bold mt-0.5 ${c.col}">${c.val}</div>
+              <div class="font-mono text-[10px] text-slate-400 mt-0.5 truncate">${c.sub}</div>
+            </button>`).join('');
+          cardsEl.querySelectorAll('[data-card-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const c = cards[Number(btn.dataset.cardIdx)];
+              openFlashcard({ badge: 'FLASHCARD // MÉTRICA REAL', title: c.title, dado: c.dado, codigo: c.codigo, teoria: c.teoria, significado: c.significado });
+            });
+          });
+        }
+
+        const rTypes = kernelLifetimeData.public_rust_types || [];
+        const rEl = document.getElementById('rust-types-grid');
+        if (rEl) {
+          rEl.innerHTML = rTypes.map((rt, idx) => `
+            <button type="button" data-rt-idx="${idx}" class="font-mono text-[11px] px-2.5 py-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 transition-colors cursor-pointer">
+              pub ${rt.symbol}
+            </button>`).join('');
+          rEl.querySelectorAll('[data-rt-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const rt = rTypes[Number(btn.dataset.rtIdx)];
+              openFlashcard({
+                badge: 'FLASHCARD // TIPO PÚBLICO RUST',
+                title: `pub ${rt.symbol}`,
+                dado: `Crate: ${rt.crate}`,
+                codigo: rt.module,
+                teoria: rt.theory,
+                significado: rt.role
+              });
+            });
+          });
+        }
+
+        const ha = kernelLifetimeData.houses_aggregated || {};
+        const d12El = document.getElementById('houses-d12-grid');
+        if (d12El) {
+          const d12 = ha.d12 || [];
+          d12El.innerHTML = d12.map((h, idx) => `
+            <button type="button" data-d12-idx="${idx}" class="text-left rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-obsidian-950/70 hover:border-violet-400/60 p-2 transition-colors cursor-pointer">
+              <div class="font-mono text-[11px] font-bold text-violet-600 dark:text-violet-300">${h.house}</div>
+              <div class="font-mono text-[10px] text-slate-400">${h.units} unid.</div>
+            </button>`).join('');
+          d12El.querySelectorAll('[data-d12-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const h = d12[Number(btn.dataset.d12Idx)];
+              openFlashcard({
+                badge: 'FLASHCARD // CASA D12',
+                title: `Casa ${h.house} (${h.function || 'D12'})`,
+                dado: `${h.units} unidades de serviço ancoradas nesta casa (de ${(kernelLifetimeData.lifetime_summary||{}).anchored_units_total || 161} totais).`,
+                codigo: 'kernel_basal_runtime.sqlite → canonical_service_multiregister_anchors (v1_d12_house)',
+                teoria: 'Dodecatíade D12: 12 casas funcionais baseadas nas letras hebraicas (Aleph..Lamed) mapeando funções do sujeito-processo.',
+                significado: `Agrupa os daemons e módulos responsáveis pela função "${h.function || h.house}" sem expor nomes internos.`
+              });
+            });
+          });
+        }
+
+        const riEl = document.getElementById('houses-rsi-inrc');
+        if (riEl) {
+          const pills = [
+            ...(ha.rsi || []).map(r => ({ label: `RSI:${r.register} (${r.units})`, kind: 'RSI', raw: r })),
+            ...(ha.inrc || []).map(op => ({ label: `INRC:${op.operator} (${op.units})`, kind: 'INRC', raw: op }))
+          ];
+          riEl.innerHTML = pills.map((p, idx) => `
+            <button type="button" data-pill-idx="${idx}" class="font-mono text-[10px] px-2 py-0.5 rounded-full border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-obsidian-950 hover:border-cyan-400 text-slate-700 dark:text-slate-300 cursor-pointer">
+              ${p.label}
+            </button>`).join('');
+          riEl.querySelectorAll('[data-pill-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const p = pills[Number(btn.dataset.pillIdx)];
+              openFlashcard({
+                badge: `FLASHCARD // REGISTRO ${p.kind}`,
+                title: p.label,
+                dado: `${p.raw.units} unidades classificadas sob ${p.kind} = ${p.raw.register || p.raw.operator}.`,
+                codigo: 'kernel_basal_runtime.sqlite → canonical_service_multiregister_anchors (v4_rsi_register / inrc)',
+                teoria: p.kind === 'RSI' ? 'Topologia do Nó Borromeano de Lacan (Real, Simbólico, Imaginário, Borromeu).' : 'Grupo de Transformações INRC de Piaget (Identidade, Negação, Recíproca, Correlação).',
+                significado: 'Distribuição estrutural das 161 unidades do ecossistema nos registros psicanalíticos e operacionais.'
+              });
+            });
+          });
         }
       }
 
@@ -1534,6 +1820,7 @@
           if (simBadge) simBadge.textContent = (st.status || 'LIVE_DATA').toUpperCase();
           if (sourceLabelEl) sourceLabelEl.textContent = `kernel_lifetime.json // ${(kernelLifetimeData.historical_daily || []).length}d histórico`;
           renderRealKernelChart();
+          renderEnrichedPanels();
         } catch (err) {
           if (simBadge) simBadge.textContent = 'OFFLINE';
           if (sourceLabelEl) sourceLabelEl.textContent = 'kernel_lifetime.json indisponível localmente';

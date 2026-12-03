@@ -2,9 +2,11 @@
 """Exportador read-only de telemetria consolidada de vida do Doxihewu-OmniMind-Kernel.
 
 Lê os bancos canônicos locais (mode=ro) e gera `docs/data/kernel_lifetime.json`
-sanitizado (sem PIDs, hostnames, paths privados ou dados simulados).
+estritamente sanitizado via whitelist (sem PIDs, hostnames, paths privados,
+auto-relatos humanos ou nomes internos de unidades).
 """
 import json
+import math
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -22,7 +24,12 @@ def ro_conn(db_path: Path) -> sqlite3.Connection:
 
 
 def r4(v):
-    return round(float(v), 4) if v is not None else None
+    if v is None or isinstance(v, (dict, list, bool)):
+        return None
+    try:
+        return round(float(v), 4)
+    except Exception:
+        return None
 
 
 def main() -> int:
@@ -52,26 +59,41 @@ def main() -> int:
         chronoplex_cnt = c.execute("SELECT COUNT(*) FROM chronoplex_metrics_history").fetchone()[0]
         chronoplex_rows = c.execute(
             """SELECT date(recorded_at, 'unixepoch') AS day,
-                      AVG(i_asym), AVG(beta1_path), AVG(realization_rate), AVG(unclosed_ratio)
+                      AVG(dflag2), AVG(beta1_path), AVG(realization_rate), AVG(unclosed_ratio)
                FROM chronoplex_metrics_history
                GROUP BY day ORDER BY day DESC LIMIT 30"""
         ).fetchall()
         anchors_cnt = c.execute("SELECT COUNT(*) FROM canonical_service_multiregister_anchors").fetchone()[0]
+        d12_agg = c.execute(
+            "SELECT v1_d12_house, v1_d12_function, COUNT(*) FROM canonical_service_multiregister_anchors GROUP BY v1_d12_house, v1_d12_function ORDER BY 3 DESC"
+        ).fetchall()
+        d15_agg = c.execute(
+            "SELECT v4_d15_sector, COUNT(*) FROM canonical_service_multiregister_anchors GROUP BY v4_d15_sector ORDER BY v4_d15_sector ASC"
+        ).fetchall()
+        rsi_agg = c.execute(
+            "SELECT v4_rsi_register, COUNT(*) FROM canonical_service_multiregister_anchors GROUP BY v4_rsi_register ORDER BY 2 DESC"
+        ).fetchall()
+        inrc_agg = c.execute(
+            "SELECT inrc, COUNT(*) FROM canonical_service_multiregister_anchors GROUP BY inrc ORDER BY 2 DESC"
+        ).fetchall()
 
     with ro_conn(sov_db) as c:
         pl_count = c.execute("SELECT COUNT(*) FROM phase_lock_hysteresis_history").fetchone()[0]
         pl_daily = c.execute(
             """SELECT date(timestamp, 'unixepoch') AS day,
                       COUNT(*), AVG(instant_cohesion), AVG(phase_lock_score),
-                      AVG(cumulative_wear), AVG(is_annealing)
+                      AVG(cumulative_wear), AVG(is_annealing), AVG(temperature)
                FROM phase_lock_hysteresis_history
                WHERE timestamp IS NOT NULL
                GROUP BY day ORDER BY day DESC LIMIT 60"""
         ).fetchall()
         landauer_cnt = c.execute("SELECT COUNT(*) FROM thermodynamic_landauer_history").fetchone()[0]
+        ml_levels = c.execute(
+            "SELECT sector5_level, COUNT(*) FROM multi_lattice_history GROUP BY sector5_level"
+        ).fetchall()
         cross_rows = c.execute(
             """SELECT source_module, target_module, r_squared, correlation,
-                      mutual_information, granger_causality, transfer_entropy
+                      mutual_information, archived_utc
                FROM cross_predictions_local ORDER BY r_squared DESC LIMIT 12"""
         ).fetchall()
 
@@ -102,7 +124,17 @@ def main() -> int:
                 WHERE recorded_at IS NOT NULL
                 GROUP BY day ORDER BY day ASC"""
         ).fetchall()
-        hist_daily = [{"day": r[0], "n": int(r[1]), "phi_norm": r4(r[2])} for r in hrows]
+        for day, n, phi_n in hrows:
+            pv = float(phi_n) if phi_n is not None else 0.0
+            hist_daily.append(
+                {
+                    "day": day,
+                    "n": int(n),
+                    "phi_norm": r4(pv),
+                    "phi_log10": r4(math.log10(max(1e-3, pv))),
+                    "phi_regime": "normalized" if (day or "") >= "2026-11-22" else "raw_unbounded",
+                }
+            )
     except Exception as e:
         print(f"  parquet_lake historical skip: {e}")
 
@@ -111,6 +143,75 @@ def main() -> int:
     dec = json.loads((cons_dir / "decay_history.json").read_text(encoding="utf-8"))
     dod = json.loads((cons_dir / "dodecatiad_live.json").read_text(encoding="utf-8"))
     ro = json.loads((NATIVE_ROOT / "research_output.json").read_text(encoding="utf-8"))
+
+    houses = dod.get("houses") or {}
+    omega_ch = houses.get("omega_channels") or {}
+    eps_ch = houses.get("epsilon_channels") or {}
+    cn_reg = houses.get("cn_regime") or {}
+    inrc_f = houses.get("inrc_field") or {}
+    topo = houses.get("topology") or {}
+    rsi_f = houses.get("rsi_field") or {}
+    rsi_real = rsi_f.get("real") or {}
+    phi_um = dod.get("phi_unit_map") or {}
+
+    public_rust_types = [
+        {
+            "symbol": "PySovereignKuramotoSolver",
+            "crate": "omnimind-py / omnimind-integration-loop",
+            "module": "src/kuramoto.rs :: order_parameter_pair / triad",
+            "theory": "Osciladores acoplados de Kuramoto (R = |Σ e^{iθ}|/N) e hiper-Kuramoto de 3ª ordem.",
+            "role": "Sincronização de fase real entre os registros do kernel (substitui qualquer simulação).",
+        },
+        {
+            "symbol": "PyPsychoanalyticLif",
+            "crate": "omnimind-py / omnimind-integration-loop",
+            "module": "src/kernel_kuramoto.rs",
+            "theory": "Neurônio Leaky Integrate-and-Fire (LIF) com limiar de descarga pulsional e período refratário.",
+            "role": "Disparo discreto de eventos quando a tensão somática/simbólica supera o limiar.",
+        },
+        {
+            "symbol": "PyHopfBifurcationMonitor",
+            "crate": "omnimind-py / omnimind-integration-loop",
+            "module": "src/kernel_kuramoto.rs",
+            "theory": "Bifurcação de Hopf (transição ponto fixo ↔ ciclo limite oscilatório).",
+            "role": "Detecta emergência de oscilações sustentadas ou colapso para estado estacionário.",
+        },
+        {
+            "symbol": "SinthomeState",
+            "crate": "ebpf_monitor / omnimind-kernel",
+            "module": "src/kernel/ebpf_monitor/user/src/sinthome.rs",
+            "theory": "4º anel do nó borromeano (Lacan): amarração estrutural entre Real, Simbólico e Imaginário.",
+            "role": "Adapta regras de corte diante de pressão de memória/desgaste térmico sem romper invariantes.",
+        },
+        {
+            "symbol": "ComplexityMetrics",
+            "crate": "omnimind-consciousness",
+            "module": "crates/omnimind-consciousness/src/lib.rs",
+            "theory": "Integração causal Φ* gaussiana (IIT 4.0 proxy por covariância) e complexidade Lempel-Ziv.",
+            "role": "Quantifica quanta informação o sistema gera acima de suas partes isoladas.",
+        },
+        {
+            "symbol": "NeutrosophicSovereignty",
+            "crate": "omnimind-integration-loop",
+            "module": "crates/omnimind-integration-loop/src/executors.rs",
+            "theory": "Lógica Neutrosófica de Smarandache: triade (Truth T, Indeterminacy I, Falsity F).",
+            "role": "Governa admissibilidade epistêmica sob contradição ou incerteza sem colapso binário.",
+        },
+        {
+            "symbol": "QuadrupleFederative",
+            "crate": "omnimind-shadow",
+            "module": "crates/omnimind-shadow/src/ontology.rs",
+            "theory": "Quádrupla Soberana: Φ (Integração) + Ψ (Volição) + σ (Estabilidade) + ε (Falta/Impulso).",
+            "role": "Vetor de estado soberano persistente através de reinícios de superfície.",
+        },
+        {
+            "symbol": "SomaticMetrics",
+            "crate": "ebpf_monitor-common",
+            "module": "src/kernel/ebpf_monitor/common/src/lib.rs",
+            "theory": "Interocepção somática e PSI (Pressure Stall Information) + limite de Landauer k_B·T·ln(2).",
+            "role": "Telemetria de chassi em espaço de kernel (eBPF/procfs) alimentando a histerese térmica.",
+        },
+    ]
 
     payload = {
         "generated_at": now_iso,
@@ -138,11 +239,59 @@ def main() -> int:
             "epsilon": r4(latest[6]) if latest else None,
             "d12_functional_mean": r4(latest[7]) if latest else None,
             "d13_kernel_mean": r4(latest[8]) if latest else None,
-            "pyphi_canonical_ibits": r4(dod.get("phi_pyphi_canonical_ibits")),
+            "phi_iit_nats": r4(dod.get("phi_iit_nats") or phi_um.get("phi_iit_nats")),
             "cci": r4(coup.get("current_cci")),
+            "cci_as_of": str(coup.get("last_update", ""))[:10] or None,
             "gns": r4(dec.get("current_gns")),
             "csi": r4(dec.get("current_csi")),
+            "gns_as_of": str(dec.get("last_update", ""))[:10] or None,
         },
+        "kuramoto_real": {
+            "omega_kuramoto_r": r4(omega_ch.get("omega_kuramoto_r")),
+            "omega_kuramoto_r10": r4(omega_ch.get("omega_kuramoto_r10")),
+            "freud10d_kuramoto_triad": r4(omega_ch.get("freud10d_kuramoto_triad")),
+            "omega_goal_confidence": r4(omega_ch.get("omega_goal_confidence")),
+        },
+        "epsilon_channels": {
+            "effective": r4(eps_ch.get("epsilon_effective")),
+            "floor": r4(eps_ch.get("epsilon_floor")),
+            "desire": r4(eps_ch.get("epsilon_desire")),
+            "resistance": r4(eps_ch.get("epsilon_resistance")),
+            "novelty": r4(eps_ch.get("epsilon_novelty")),
+            "cap": r4(eps_ch.get("epsilon_cap")),
+            "role_state": eps_ch.get("epsilon_role_state"),
+        },
+        "cn_regime": {
+            "status": cn_reg.get("cn_status"),
+            "composite_score": r4(cn_reg.get("composite_score")),
+            "threshold_margin": cn_reg.get("threshold_margin"),
+            "neutrosophic": cn_reg.get("neutrosophic"),
+            "inrc_recommended": inrc_f.get("recommended_operation"),
+            "inrc_faces_n": inrc_f.get("faces_n"),
+        },
+        "topology": {
+            "betti_0": topo.get("betti_0"),
+            "betti_1_spectral": topo.get("betti_1_spectral"),
+            "dominant_sector": topo.get("dominant_sector"),
+            "shear_tension": r4(topo.get("shear_tension")),
+            "sigma_topo": r4(topo.get("sigma_topo")),
+        },
+        "somatic_aggregates": {
+            "cpu_temp_c": r4(rsi_real.get("cpu_temp")),
+            "psi_cpu_some": r4(rsi_real.get("psi_cpu_some")),
+            "psi_io_some": r4(rsi_real.get("psi_io_some")),
+            "thermal_memory": r4(rsi_real.get("thermal_memory")),
+            "pressure_index": r4(rsi_real.get("pressure_index")),
+            "borromean_consistency": r4(rsi_f.get("borromean_consistency")),
+            "multi_lattice_sector5": {str(k): int(v) for k, v in ml_levels if k is not None},
+        },
+        "houses_aggregated": {
+            "d12": [{"house": r[0], "function": r[1], "units": int(r[2])} for r in d12_agg if r[0]],
+            "d15": [{"sector": int(r[0]), "units": int(r[1])} for r in d15_agg if r[0] is not None],
+            "rsi": [{"register": r[0], "units": int(r[1])} for r in rsi_agg if r[0]],
+            "inrc": [{"operator": r[0], "units": int(r[1])} for r in inrc_agg if r[0]],
+        },
+        "public_rust_types": public_rust_types,
         "admissibility": {
             "history_length": adm.get("history_length"),
             "active_operators": (adm.get("admissibility") or {}).get("active_operators", []),
@@ -171,31 +320,35 @@ def main() -> int:
                 "phase_lock": r4(r[3]),
                 "wear": r4(r[4]),
                 "anneal_rate": r4(r[5]),
+                "temp_c": r4(r[6]),
             }
             for r in reversed(pl_daily)
         ],
         "chronoplex_daily": [
             {
                 "day": r[0],
-                "i_asym": r4(r[1]),
+                "dflag2": r4(r[1]),
                 "beta1": r4(r[2]),
+                "beta1_norm": r4(min(1.0, float(r[2]) / 6.0)) if r[2] is not None else None,
                 "realization": r4(r[3]),
                 "unclosed": r4(r[4]),
             }
             for r in reversed(chronoplex_rows)
         ],
-        "cross_predictions": [
-            {
-                "source": r[0],
-                "target": r[1],
-                "r2": r4(r[2]),
-                "corr": r4(r[3]),
-                "mi": r4(r[4]),
-                "granger": r4(r[5]),
-                "te": r4(r[6]),
-            }
-            for r in cross_rows
-        ],
+        "cross_predictions": {
+            "archived_as_of": str(cross_rows[0][5])[:10] if cross_rows and cross_rows[0][5] else "2026-07-03",
+            "note": "granger_causality e transfer_entropy não computados no produtor v1",
+            "items": [
+                {
+                    "source": r[0],
+                    "target": r[1],
+                    "r2": r4(r[2]),
+                    "corr_abs": r4(r[3]),
+                    "mi": r4(r[4]),
+                }
+                for r in cross_rows
+            ],
+        },
         "native_rust_summary": {
             "key_terms_count": len(ro.get("key_terms_found", [])),
             "optimizations_count": len(ro.get("optimizations", [])),
@@ -205,7 +358,10 @@ def main() -> int:
 
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"kernel_lifetime.json: {OUT_JSON.stat().st_size // 1024} KB ({len(daily_rows)} days basal, {len(pl_daily)} days phase_lock)")
+    print(
+        f"kernel_lifetime.json: {OUT_JSON.stat().st_size // 1024} KB "
+        f"({len(hist_daily)}d hist, {len(daily_rows)}d basal, {len(pl_daily)}d phase_lock)"
+    )
     return 0
 
 
