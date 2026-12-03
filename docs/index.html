@@ -231,14 +231,17 @@
                   <span>Ciclo: <b id="kernel-cycle-val" class="text-cyan-400">—</b></span>
                   <span>Snapshots: <b id="kernel-snap-total" class="text-emerald-400">—</b></span>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button id="btn-view-quadruple" type="button" class="flex-1 px-2.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-mono text-[11px] font-semibold transition-colors">
-                    ◈ Quádrupla Φ/Ψ/σ/ε
+                <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                  <button id="btn-view-historical" type="button" class="flex-1 px-2 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-mono text-[10px] font-semibold transition-colors">
+                    ★ Histórico (165d)
                   </button>
-                  <button id="btn-view-phaselock" type="button" class="flex-1 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-mono text-[11px] font-semibold transition-colors">
+                  <button id="btn-view-quadruple" type="button" class="flex-1 px-2 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-mono text-[10px] font-semibold transition-colors">
+                    ◈ Quádrupla
+                  </button>
+                  <button id="btn-view-phaselock" type="button" class="flex-1 px-2 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-mono text-[10px] font-semibold transition-colors">
                     ⚡ Phase-Lock
                   </button>
-                  <button id="btn-view-chronoplex" type="button" class="flex-1 px-2.5 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-700 dark:text-violet-300 font-mono text-[11px] font-semibold transition-colors">
+                  <button id="btn-view-chronoplex" type="button" class="flex-1 px-2 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-700 dark:text-violet-300 font-mono text-[10px] font-semibold transition-colors">
                     ⟁ Chronoplex
                   </button>
                 </div>
@@ -1400,7 +1403,7 @@
       const sourceLabelEl = document.getElementById('kernel-source-label');
 
       let kernelLifetimeData = null;
-      let activeChartMode = 'quadruple';
+      let activeChartMode = 'historical';
 
       function resizeCanvas() {
         if (!canvas || !ctx) return;
@@ -1475,7 +1478,15 @@
 
       function renderRealKernelChart() {
         if (!kernelLifetimeData) return;
-        if (activeChartMode === 'quadruple') {
+        if (activeChartMode === 'historical') {
+          drawSeries(
+            kernelLifetimeData.historical_daily || [],
+            ['phi_norm'],
+            ['#F59E0B'],
+            ['Φ_norm (Parquet Lake 2026-06→12)'],
+            0.0, 1.05
+          );
+        } else if (activeChartMode === 'quadruple') {
           drawSeries(
             kernelLifetimeData.daily_series || [],
             ['phi', 'psi', 'sigma', 'epsilon'],
@@ -1515,9 +1526,13 @@
           if (simGateVal) simGateVal.textContent = (adm.active_operators || ['C','I','N','R']).join('·');
           if (simD13Val) simD13Val.textContent = st.d13_kernel_mean != null ? st.d13_kernel_mean.toFixed(4) : '—';
           if (cycleEl) cycleEl.textContent = st.cycle != null ? Number(st.cycle).toLocaleString('pt-BR') : '—';
-          if (snapTotalEl) snapTotalEl.textContent = ls.basal_snapshots_total != null ? Number(ls.basal_snapshots_total).toLocaleString('pt-BR') : '—';
+          if (snapTotalEl) {
+            const histN = ls.historical_parquet_snapshots_total || 0;
+            const basalN = ls.basal_snapshots_total || 0;
+            snapTotalEl.textContent = `${Number(histN).toLocaleString('pt-BR')} hist + ${Number(basalN).toLocaleString('pt-BR')} basal`;
+          }
           if (simBadge) simBadge.textContent = (st.status || 'LIVE_DATA').toUpperCase();
-          if (sourceLabelEl) sourceLabelEl.textContent = `kernel_lifetime.json // ${(kernelLifetimeData.daily_series || []).length}d consol.`;
+          if (sourceLabelEl) sourceLabelEl.textContent = `kernel_lifetime.json // ${(kernelLifetimeData.historical_daily || []).length}d histórico`;
           renderRealKernelChart();
         } catch (err) {
           if (simBadge) simBadge.textContent = 'OFFLINE';
@@ -1525,6 +1540,7 @@
         }
       }
 
+      document.getElementById('btn-view-historical')?.addEventListener('click', () => { activeChartMode = 'historical'; renderRealKernelChart(); });
       document.getElementById('btn-view-quadruple')?.addEventListener('click', () => { activeChartMode = 'quadruple'; renderRealKernelChart(); });
       document.getElementById('btn-view-phaselock')?.addEventListener('click', () => { activeChartMode = 'phaselock'; renderRealKernelChart(); });
       document.getElementById('btn-view-chronoplex')?.addEventListener('click', () => { activeChartMode = 'chronoplex'; renderRealKernelChart(); });

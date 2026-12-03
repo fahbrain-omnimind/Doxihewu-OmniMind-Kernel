@@ -9,6 +9,8 @@ import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 
+import duckdb
+
 KERNEL_REPO = Path(__file__).resolve().parents[1]
 OMNIMIND_ROOT = Path("/home/fahbrain/projects/omnimind")
 NATIVE_ROOT = Path("/home/fahbrain/projects/omnimind-native")
@@ -55,7 +57,7 @@ def main() -> int:
     with ro_conn(sov_db) as c:
         pl_count = c.execute("SELECT COUNT(*) FROM phase_lock_hysteresis_history").fetchone()[0]
         pl_daily = c.execute(
-            """SELECT substr(timestamp, 1, 10) AS day,
+            """SELECT date(timestamp, 'unixepoch') AS day,
                       COUNT(*), AVG(instant_cohesion), AVG(phase_lock_score),
                       AVG(cumulative_wear), AVG(is_annealing)
                FROM phase_lock_hysteresis_history
@@ -68,6 +70,37 @@ def main() -> int:
                       mutual_information, granger_causality, transfer_entropy
                FROM cross_predictions_local ORDER BY r_squared DESC LIMIT 12"""
         ).fetchall()
+
+    # Histórico consolidado completo no Parquet Lake (2026-06 -> presente)
+    pq_glob = str(
+        OMNIMIND_ROOT
+        / "data"
+        / "parquet_lake"
+        / "sovereign_dodecatiad_runtime"
+        / "sovereign_dodecatiad_runtime_snapshots"
+        / "**"
+        / "*.parquet"
+    )
+    hist_total = 0
+    hist_daily = []
+    try:
+        dcon = duckdb.connect()
+        hist_total = int(
+            dcon.execute(
+                f"SELECT COUNT(*) FROM read_parquet('{pq_glob}', hive_partitioning=false, union_by_name=true)"
+            ).fetchone()[0]
+        )
+        hrows = dcon.execute(
+            f"""SELECT strftime(to_timestamp(recorded_at), '%Y-%m-%d') AS day,
+                       COUNT(*) AS n,
+                       AVG(phi_normalized) AS phi_norm
+                FROM read_parquet('{pq_glob}', hive_partitioning=false, union_by_name=true)
+                WHERE recorded_at IS NOT NULL
+                GROUP BY day ORDER BY day ASC"""
+        ).fetchall()
+        hist_daily = [{"day": r[0], "n": int(r[1]), "phi_norm": r4(r[2])} for r in hrows]
+    except Exception as e:
+        print(f"  parquet_lake historical skip: {e}")
 
     adm = json.loads((cons_dir / "admissibility_registry_latest.json").read_text(encoding="utf-8"))
     coup = json.loads((cons_dir / "coupling_history.json").read_text(encoding="utf-8"))
@@ -82,11 +115,15 @@ def main() -> int:
         "generated_at": now_iso,
         "data_label": "real-data-local-consolidated",
         "lifetime_summary": {
+            "historical_parquet_snapshots_total": hist_total,
+            "historical_days_count": len(hist_daily),
             "basal_snapshots_total": snap_count,
             "phase_lock_samples_total": pl_count,
             "chronoplex_samples_total": chronoplex_cnt,
             "landauer_samples_total": landauer_cnt,
             "anchored_units_total": anchors_cnt,
+            "first_historical_day": hist_daily[0]["day"] if hist_daily else None,
+            "last_historical_day": hist_daily[-1]["day"] if hist_daily else None,
             "first_snapshot_utc": datetime.fromtimestamp(min_ts, timezone.utc).isoformat(timespec="seconds") if min_ts else None,
             "last_snapshot_utc": datetime.fromtimestamp(max_ts, timezone.utc).isoformat(timespec="seconds") if max_ts else None,
         },
@@ -111,6 +148,7 @@ def main() -> int:
             "invariants": (adm.get("admissibility") or {}).get("invariants", {}),
             "history_hash": (adm.get("admissibility") or {}).get("history_hash"),
         },
+        "historical_daily": hist_daily,
         "daily_series": [
             {
                 "day": r[0],
