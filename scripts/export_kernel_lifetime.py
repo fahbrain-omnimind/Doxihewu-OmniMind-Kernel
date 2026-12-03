@@ -21,6 +21,10 @@ def ro_conn(db_path: Path) -> sqlite3.Connection:
     return sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
 
 
+def r4(v):
+    return round(float(v), 4) if v is not None else None
+
+
 def main() -> int:
     now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
     basal_db = OMNIMIND_ROOT / "data" / "monitor" / "kernel_basal_runtime.sqlite"
@@ -107,9 +111,6 @@ def main() -> int:
     dec = json.loads((cons_dir / "decay_history.json").read_text(encoding="utf-8"))
     dod = json.loads((cons_dir / "dodecatiad_live.json").read_text(encoding="utf-8"))
     ro = json.loads((NATIVE_ROOT / "research_output.json").read_text(encoding="utf-8"))
-
-    def r4(v):
-        return round(float(v), 4) if v is not None else None
 
     payload = {
         "generated_at": now_iso,
