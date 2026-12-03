@@ -195,54 +195,55 @@
             </div>
           </div>
 
-          <!-- Coluna Direita: Observatório Vivo (Simulador Kuramoto + Histerese de Schmitt) -->
+          <!-- Coluna Direita: Observatório Vivo (Telemetria Real Consolidada do Kernel) -->
           <div class="lg:col-span-5">
             <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-obsidian-900/95 shadow-2xl shadow-slate-900/10 dark:shadow-black/50 overflow-hidden">
               <!-- Barra superior do instrumento -->
               <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-obsidian-850">
                 <div class="flex items-center gap-2 font-mono text-[11px] text-slate-600 dark:text-slate-300">
-                  <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
-                  <span>sovereign_kuramoto // schmitt_[0.35..0.50]</span>
+                  <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                  <span id="kernel-source-label">kernel_lifetime.json // série consolidada</span>
                 </div>
                 <span id="sim-regime-badge" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-300 border border-emerald-500/30">
-                  PHASE_LOCK
+                  REAL_DATA
                 </span>
               </div>
 
               <!-- Canvas responsivo -->
               <div class="relative w-full h-64 sm:h-72 bg-obsidian-950">
                 <canvas id="kuramotoCanvas" class="w-full h-full block"></canvas>
-                <!-- Overlay de telemetria em tempo real -->
+                <!-- Overlay de telemetria real -->
                 <div class="pointer-events-none absolute top-3 left-3 right-3 flex justify-between font-mono text-[10px] text-slate-300">
                   <div class="bg-obsidian-950/75 backdrop-blur px-2.5 py-1.5 rounded-lg border border-slate-800">
-                    <div>R̄(t): <span id="sim-r-val" class="text-cyan-400 font-semibold">0.942</span></div>
-                    <div>Q_load: <span id="sim-q-val" class="text-amber-400 font-semibold">0.24</span></div>
+                    <div>Φ_eco: <span id="sim-r-val" class="text-cyan-400 font-semibold">—</span></div>
+                    <div>CCI / GNS: <span id="sim-q-val" class="text-amber-400 font-semibold">—</span></div>
                   </div>
                   <div class="bg-obsidian-950/75 backdrop-blur px-2.5 py-1.5 rounded-lg border border-slate-800 text-right">
-                    <div>Hysteresis: <span id="sim-gate-val" class="text-emerald-400 font-semibold">DORMANT</span></div>
-                    <div>Sinthome d13: <span class="text-violet-400 font-semibold">INVARIANT</span></div>
+                    <div>INRC: <span id="sim-gate-val" class="text-emerald-400 font-semibold">C·I·N·R</span></div>
+                    <div>d13_mean: <span id="sim-d13-val" class="text-violet-400 font-semibold">—</span></div>
                   </div>
                 </div>
               </div>
 
-              <!-- Controles interativos do simulador -->
+              <!-- Seletor de séries reais do Kernel -->
               <div class="p-4 space-y-3 bg-slate-50/70 dark:bg-obsidian-900">
-                <div class="flex items-center justify-between gap-4">
-                  <label for="coupling-slider" class="font-mono text-xs text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                    Acoplamento <span class="text-cyan-600 dark:text-cyan-400 font-semibold">K = <span id="coupling-display">2.8</span></span>
-                  </label>
-                  <input id="coupling-slider" type="range" min="0.1" max="5.0" step="0.1" value="2.8" class="w-full accent-cyan-500 cursor-pointer" />
+                <div class="flex items-center justify-between font-mono text-[11px] text-slate-600 dark:text-slate-300">
+                  <span>Ciclo: <b id="kernel-cycle-val" class="text-cyan-400">—</b></span>
+                  <span>Snapshots: <b id="kernel-snap-total" class="text-emerald-400">—</b></span>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button id="btn-inject-shock" type="button" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-700 dark:text-rose-300 font-mono text-[11px] font-semibold transition-colors">
-                    ⚡ Injetar Choque (phi_below_floor)
+                  <button id="btn-view-quadruple" type="button" class="flex-1 px-2.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-mono text-[11px] font-semibold transition-colors">
+                    ◈ Quádrupla Φ/Ψ/σ/ε
                   </button>
-                  <button id="btn-inrc-equilibrate" type="button" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-700 dark:text-violet-300 font-mono text-[11px] font-semibold transition-colors">
-                    ◈ Aplicar Operador INRC (V₄)
+                  <button id="btn-view-phaselock" type="button" class="flex-1 px-2.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 font-mono text-[11px] font-semibold transition-colors">
+                    ⚡ Phase-Lock
+                  </button>
+                  <button id="btn-view-chronoplex" type="button" class="flex-1 px-2.5 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-700 dark:text-violet-300 font-mono text-[11px] font-semibold transition-colors">
+                    ⟁ Chronoplex
                   </button>
                 </div>
                 <p data-i18n="sim_caption" class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                  Simulação didática inspirada em <code class="font-mono">sovereign_kuramoto</code> + trava de Schmitt <code class="font-mono">[0.35..0.50]</code>: observe o reflexo vagal conter choques sem romper o invariante estrutural (<code class="font-mono">sinthome</code>).
+                  Telemetria real consolidada de todo o ciclo de vida do Kernel (<code class="font-mono">kernel_basal_runtime.sqlite</code> + <code class="font-mono">sovereign_dodecatiad_runtime.sqlite</code> + <code class="font-mono">omnimind-native</code>) via <code class="font-mono">docs/data/kernel_lifetime.json</code> (sem simulação aleatória).
                 </p>
               </div>
             </div>
@@ -1385,30 +1386,21 @@
       document.getElementById('btn-lang-en').addEventListener('click', () => applyLang('en'));
 
       /* ------------------------------------------------------------------- */
-      /* 4. SIMULADOR INTERATIVO KURAMOTO + HISTERESE DE SCHMITT (CANVAS)    */
+      /* 4. OBSERVATÓRIO REAL DO KERNEL (docs/data/kernel_lifetime.json)     */
       /* ------------------------------------------------------------------- */
       const canvas = document.getElementById('kuramotoCanvas');
       const ctx = canvas ? canvas.getContext('2d') : null;
-      const couplingSlider = document.getElementById('coupling-slider');
-      const couplingDisplay = document.getElementById('coupling-display');
       const simRVal = document.getElementById('sim-r-val');
       const simQVal = document.getElementById('sim-q-val');
       const simGateVal = document.getElementById('sim-gate-val');
+      const simD13Val = document.getElementById('sim-d13-val');
       const simBadge = document.getElementById('sim-regime-badge');
+      const cycleEl = document.getElementById('kernel-cycle-val');
+      const snapTotalEl = document.getElementById('kernel-snap-total');
+      const sourceLabelEl = document.getElementById('kernel-source-label');
 
-      const N_OSC = 28;
-      const oscillators = [];
-      let K = 2.8;
-      let qLoad = 0.22; // Carga reprimida / pressão térmica simulada [0..1]
-      let schmittArmed = false; // Banda [0.35..0.50]
-
-      for (let i = 0; i < N_OSC; i++) {
-        oscillators.push({
-          theta: Math.random() * Math.PI * 2,
-          omega: (Math.random() - 0.5) * 1.4,
-          ring: i % 3 // 0: Real (cyan), 1: Simbólico (violet), 2: Imaginário (amber)
-        });
-      }
+      let kernelLifetimeData = null;
+      let activeChartMode = 'quadruple';
 
       function resizeCanvas() {
         if (!canvas || !ctx) return;
@@ -1417,172 +1409,125 @@
         canvas.width = Math.max(280, Math.floor(rect.width * dpr));
         canvas.height = Math.max(220, Math.floor(rect.height * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (kernelLifetimeData) renderRealKernelChart();
       }
 
-      if (couplingSlider) {
-        couplingSlider.addEventListener('input', (e) => {
-          K = parseFloat(e.target.value);
-          if (couplingDisplay) couplingDisplay.textContent = K.toFixed(1);
-        });
-      }
-
-      document.getElementById('btn-inject-shock').addEventListener('click', () => {
-        qLoad = Math.min(0.95, qLoad + 0.48);
-        oscillators.forEach((o) => {
-          o.theta += (Math.random() - 0.5) * 2.8;
-        });
-        showToast('Choque injetado: observando trava de Schmitt [0.35..0.50] + reflexo vagal.', 'warn');
-      });
-
-      document.getElementById('btn-inrc-equilibrate').addEventListener('click', () => {
-        // Operador INRC: reaproxima fase média e amortiza carga sem zerar histórico
-        let sinSum = 0, cosSum = 0;
-        oscillators.forEach((o) => { sinSum += Math.sin(o.theta); cosSum += Math.cos(o.theta); });
-        const psiMean = Math.atan2(sinSum, cosSum);
-        oscillators.forEach((o) => {
-          o.theta += Math.sin(psiMean - o.theta) * 0.65;
-        });
-        qLoad = Math.max(0.18, qLoad * 0.55);
-        showToast('Operador INRC (V₄) aplicado: equilibração de fase restaurada.', 'success');
-      });
-
-      function stepAndDrawKuramoto() {
-        if (!canvas || !ctx) return;
+      function drawSeries(points, keys, colors, labels, yMin, yMax) {
+        if (!canvas || !ctx || !points.length) return;
         const width = canvas.parentElement.clientWidth;
         const height = canvas.parentElement.clientHeight;
-        const cx = width / 2;
-        const cy = height / 2 + 6;
-        const radius = Math.min(width, height) * 0.31;
+        const padL = 36, padR = 14, padT = 56, padB = 26;
+        const plotW = Math.max(80, width - padL - padR);
+        const plotH = Math.max(60, height - padT - padB);
 
-        // Dinâmica de Histerese de Schmitt [0.35 .. 0.50]
-        if (!schmittArmed && qLoad >= 0.50) schmittArmed = true;
-        if (schmittArmed && qLoad <= 0.35) schmittArmed = false;
-
-        // Dreno sintomático / amortecimento vagal quando armado
-        if (schmittArmed) {
-          qLoad = Math.max(0.20, qLoad - 0.0045);
-        } else {
-          qLoad = Math.max(0.18, qLoad + (Math.random() - 0.51) * 0.004);
-        }
-
-        // Parâmetro de ordem complexo R*e^(i*psi)
-        let cosMean = 0, sinMean = 0;
-        for (let i = 0; i < N_OSC; i++) {
-          cosMean += Math.cos(oscillators[i].theta);
-          sinMean += Math.sin(oscillators[i].theta);
-        }
-        cosMean /= N_OSC;
-        sinMean /= N_OSC;
-        const R = Math.sqrt(cosMean * cosMean + sinMean * sinMean);
-        const psi = Math.atan2(sinMean, cosMean);
-
-        // Passo Kuramoto (acoplamento efetivo amortecido levemente sob sedação vagal)
-        const kEff = schmittArmed ? Math.max(K, 3.2) : K;
-        const dt = 0.025;
-        for (let i = 0; i < N_OSC; i++) {
-          const o = oscillators[i];
-          const noise = schmittArmed ? 0.03 : 0.06;
-          o.theta += (o.omega + kEff * R * Math.sin(psi - o.theta) + (Math.random() - 0.5) * noise) * dt;
-        }
-
-        // Limpa e desenha fundo científico
         ctx.clearRect(0, 0, width, height);
         ctx.fillStyle = '#050810';
         ctx.fillRect(0, 0, width, height);
 
-        // Anéis de referência (RSI + Sinthome invariante)
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+        // Grid
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
         ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(167, 139, 250, 0.22)';
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius * 0.52, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Faixa visual de Histerese de Schmitt no anel externo
-        const bandColor = schmittArmed ? 'rgba(251, 113, 133, 0.45)' : 'rgba(52, 211, 153, 0.25)';
-        ctx.strokeStyle = bandColor;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius + 12, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, qLoad));
-        ctx.stroke();
-
-        // Conexões de fase sutis entre vizinhos sincronizados
-        for (let i = 0; i < N_OSC; i++) {
-          const a = oscillators[i];
-          const b = oscillators[(i + 1) % N_OSC];
-          const ax = cx + Math.cos(a.theta) * radius;
-          const ay = cy + Math.sin(a.theta) * radius;
-          const bx = cx + Math.cos(b.theta) * radius;
-          const by = cy + Math.sin(b.theta) * radius;
-          ctx.strokeStyle = `rgba(34, 211, 238, ${0.06 + R * 0.12})`;
-          ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const y = padT + (plotH * g) / 4;
           ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(bx, by);
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
           ctx.stroke();
+          const val = (yMax - ((yMax - yMin) * g) / 4).toFixed(2);
+          ctx.fillStyle = '#64748b';
+          ctx.font = '10px monospace';
+          ctx.fillText(val, 4, y + 3);
         }
 
-        // Vetor de Ordem Coletiva R(t)
-        const vx = cx + Math.cos(psi) * radius * R;
-        const vy = cy + Math.sin(psi) * radius * R;
-        ctx.strokeStyle = schmittArmed ? '#FB7185' : '#22D3EE';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(vx, vy);
-        ctx.stroke();
-
-        ctx.fillStyle = schmittArmed ? '#FB7185' : '#22D3EE';
-        ctx.beginPath();
-        ctx.arc(vx, vy, 4, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Núcleo Sinthome invariante
-        ctx.fillStyle = '#A78BFA';
-        ctx.beginPath();
-        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Osciladores (Real=ciano, Simbólico=violeta, Imaginário=âmbar)
-        const ringColors = ['#22D3EE', '#A78BFA', '#F59E0B'];
-        for (let i = 0; i < N_OSC; i++) {
-          const o = oscillators[i];
-          const x = cx + Math.cos(o.theta) * radius;
-          const y = cy + Math.sin(o.theta) * radius;
-          ctx.fillStyle = ringColors[o.ring];
+        // Lines
+        keys.forEach((key, kIdx) => {
+          ctx.strokeStyle = colors[kIdx];
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(x, y, 3.6, 0, Math.PI * 2);
-          ctx.fill();
-        }
+          let started = false;
+          points.forEach((pt, i) => {
+            const raw = pt[key];
+            if (raw == null) return;
+            const x = padL + (points.length > 1 ? (i / (points.length - 1)) * plotW : plotW / 2);
+            const norm = Math.max(0, Math.min(1, (raw - yMin) / Math.max(1e-6, yMax - yMin)));
+            const y = padT + plotH * (1 - norm);
+            if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+          });
+          ctx.stroke();
+        });
 
-        // Atualiza telemetria DOM
-        if (simRVal) simRVal.textContent = R.toFixed(3);
-        if (simQVal) simQVal.textContent = qLoad.toFixed(2);
-        if (simGateVal) {
-          simGateVal.textContent = schmittArmed ? 'ARMED (SEDATE)' : 'DORMANT';
-          simGateVal.className = schmittArmed ? 'text-rose-400 font-semibold' : 'text-emerald-400 font-semibold';
-        }
-        if (simBadge) {
-          if (schmittArmed) {
-            simBadge.textContent = 'VAGAL_DAMPING';
-            simBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400 border border-rose-500/30';
-          } else if (R > 0.72) {
-            simBadge.textContent = 'PHASE_LOCK';
-            simBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30';
-          } else {
-            simBadge.textContent = 'METASTABLE';
-            simBadge.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
-          }
-        }
-
-        requestAnimationFrame(stepAndDrawKuramoto);
+        // Legend & date span
+        let lx = padL;
+        keys.forEach((key, kIdx) => {
+          ctx.fillStyle = colors[kIdx];
+          ctx.fillRect(lx, height - 14, 10, 3);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '10px monospace';
+          ctx.fillText(labels[kIdx], lx + 14, height - 10);
+          lx += 14 + labels[kIdx].length * 6.5 + 10;
+        });
+        const firstDay = points[0]?.day || '';
+        const lastDay = points[points.length - 1]?.day || '';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px monospace';
+        ctx.fillText(`${firstDay} → ${lastDay}`, Math.max(padL, width - 142), height - 10);
       }
+
+      function renderRealKernelChart() {
+        if (!kernelLifetimeData) return;
+        if (activeChartMode === 'quadruple') {
+          drawSeries(
+            kernelLifetimeData.daily_series || [],
+            ['phi', 'psi', 'sigma', 'epsilon'],
+            ['#22D3EE', '#A78BFA', '#34D399', '#F59E0B'],
+            ['Φ_eco', 'Ψ', 'σ', 'ε'],
+            0.0, 1.05
+          );
+        } else if (activeChartMode === 'phaselock') {
+          drawSeries(
+            kernelLifetimeData.phase_lock_daily || [],
+            ['phase_lock', 'cohesion', 'anneal_rate'],
+            ['#34D399', '#22D3EE', '#FB7185'],
+            ['Phase-Lock', 'Coesão', 'Annealing'],
+            0.0, 1.05
+          );
+        } else {
+          drawSeries(
+            kernelLifetimeData.chronoplex_daily || [],
+            ['realization', 'i_asym', 'unclosed'],
+            ['#A78BFA', '#22D3EE', '#F59E0B'],
+            ['Realização', 'I_asym', 'Unclosed'],
+            0.0, 1.05
+          );
+        }
+      }
+
+      async function loadAndRenderKernelLifetime() {
+        try {
+          const resp = await fetch('./data/kernel_lifetime.json?t=' + Date.now(), { cache: 'no-store' });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          kernelLifetimeData = await resp.json();
+          const st = kernelLifetimeData.latest_state || {};
+          const ls = kernelLifetimeData.lifetime_summary || {};
+          const adm = kernelLifetimeData.admissibility || {};
+          if (simRVal) simRVal.textContent = st.phi_ecosystem != null ? st.phi_ecosystem.toFixed(4) : '—';
+          if (simQVal) simQVal.textContent = `${st.cci ?? '—'} / ${st.gns ?? '—'}`;
+          if (simGateVal) simGateVal.textContent = (adm.active_operators || ['C','I','N','R']).join('·');
+          if (simD13Val) simD13Val.textContent = st.d13_kernel_mean != null ? st.d13_kernel_mean.toFixed(4) : '—';
+          if (cycleEl) cycleEl.textContent = st.cycle != null ? Number(st.cycle).toLocaleString('pt-BR') : '—';
+          if (snapTotalEl) snapTotalEl.textContent = ls.basal_snapshots_total != null ? Number(ls.basal_snapshots_total).toLocaleString('pt-BR') : '—';
+          if (simBadge) simBadge.textContent = (st.status || 'LIVE_DATA').toUpperCase();
+          if (sourceLabelEl) sourceLabelEl.textContent = `kernel_lifetime.json // ${(kernelLifetimeData.daily_series || []).length}d consol.`;
+          renderRealKernelChart();
+        } catch (err) {
+          if (simBadge) simBadge.textContent = 'OFFLINE';
+          if (sourceLabelEl) sourceLabelEl.textContent = 'kernel_lifetime.json indisponível localmente';
+        }
+      }
+
+      document.getElementById('btn-view-quadruple')?.addEventListener('click', () => { activeChartMode = 'quadruple'; renderRealKernelChart(); });
+      document.getElementById('btn-view-phaselock')?.addEventListener('click', () => { activeChartMode = 'phaselock'; renderRealKernelChart(); });
+      document.getElementById('btn-view-chronoplex')?.addEventListener('click', () => { activeChartMode = 'chronoplex'; renderRealKernelChart(); });
 
       /* ------------------------------------------------------------------- */
       /* 5. EXPLORADOR INTERATIVO DOS 13 MÓDULOS DE src/kernel/              */
@@ -2102,7 +2047,7 @@ python3 kernels/mps_large_extract.py --battery --psi 0.55`,
         renderFreudRegime('healthy');
         renderReproTab('colab');
         renderAuditChecklist();
-        requestAnimationFrame(stepAndDrawKuramoto);
+        loadAndRenderKernelLifetime();
       });
     })();
   </script>
