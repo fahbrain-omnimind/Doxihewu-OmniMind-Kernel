@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// See LICENSE for additional Licensed under the Apache License, Version 2.0.
+// See LICENSE for additional ethical restrictions (non-military, non-governmental, no derivatives).
 //! omnimind_kernel_compute — hot-path compute primitives migrated to Rust.
 #![allow(non_local_definitions)]
 #![allow(clippy::too_many_arguments)]
@@ -43,11 +43,13 @@ pub mod sigma;
 pub mod temporal;
 pub mod phi_engine;
 pub mod phi_constants;
+pub mod phi_star;
+pub mod phi_star_py;
 pub mod neutrosophic;
 pub mod scoring;
 
 #[pymodule]
-fn omnimind_kernel_compute(_py: Python, m: &PyModule) -> PyResult<()> {
+fn omnimind_kernel_compute(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
 
     // maat
@@ -71,13 +73,11 @@ fn omnimind_kernel_compute(_py: Python, m: &PyModule) -> PyResult<()> {
     // affect
     m.add_function(wrap_pyfunction!(affect::compute_affect_vector_28d, m)?)?;
 
-    // phi_constants (F1: 4 funções hot-path + limites de controle declarados)
+    // phi_constants (F1: 4 funções hot-path)
     m.add_function(wrap_pyfunction!(phi_constants::clamp_phi_nats, m)?)?;
     m.add_function(wrap_pyfunction!(phi_constants::normalize_phi, m)?)?;
     m.add_function(wrap_pyfunction!(phi_constants::denormalize_phi, m)?)?;
     m.add_function(wrap_pyfunction!(phi_constants::calculate_psi_gaussian, m)?)?;
-    m.add_function(wrap_pyfunction!(phi_constants::get_phi_control_setpoint_ceiling, m)?)?;
-    m.add_function(wrap_pyfunction!(phi_constants::get_phi_control_log10_ceiling, m)?)?;
 
     // neutrosophic (F2: 6 funções hot-path)
     m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_construct_quadruple, m)?)?;
@@ -89,6 +89,9 @@ fn omnimind_kernel_compute(_py: Python, m: &PyModule) -> PyResult<()> {
 
     // scoring (F7: writer snapshot scoring)
     m.add_function(wrap_pyfunction!(scoring::score_live_writer_snapshot, m)?)?;
+
+    // phi_star (Gaussian Φ* — Oizumi 2016 cheap online metric)
+    phi_star_py::register(m)?;
 
     Ok(())
 }

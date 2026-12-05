@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// See LICENSE for additional Licensed under the Apache License, Version 2.0.
+// See LICENSE for additional ethical restrictions (non-military, non-governmental, no derivatives).
 //! Port Rust de `_compute_maat_balance` em `src/consciousness/integration_loop.py:4064`.
 //!
 //! ## Ref Python
