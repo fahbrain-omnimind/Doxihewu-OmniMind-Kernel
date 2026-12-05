@@ -29,6 +29,11 @@ pub struct LangueKernelInterface {
 
 #[pymethods]
 impl LangueKernelInterface {
+    #[getter]
+    pub fn db_path(&self) -> String {
+        self.db_path.to_string_lossy().into_owned()
+    }
+
     #[new]
     pub fn new(db_path: &str, matrix_path: &str) -> PyResult<Self> {
         // Load transatlantic protocol matrix
@@ -88,15 +93,22 @@ impl LangueKernelInterface {
         // Validate lexeme structure
         self.matrix.validate_lexeme(lexeme_structure)?;
         
-        // Generate handle (SHA256 of lexeme + timestamp + path)
-        let timestamp = Utc::now().timestamp();
-        let handle_input = format!("{}:{}:{}", lexeme_structure, timestamp, file_path);
+        // Generate handle (SHA256[:16] of lexeme + timestamp + path)
+        let now = Utc::now();
+        let timestamp_iso = now.to_rfc3339();
+        let handle_input = format!("{}:{}:{}", lexeme_structure, now.timestamp_nanos_opt().unwrap_or_else(|| now.timestamp()), file_path);
         let mut hasher = Sha256::new();
         hasher.update(handle_input.as_bytes());
-        let handle = format!("{:x}", hasher.finalize());
+        let handle_full = format!("{:x}", hasher.finalize());
+        let handle = handle_full[..16].to_string();
         
-        // Extract prefix and particles
-        let (prefixo, particulas) = self.matrix.decompose_lexeme(lexeme_structure)?;
+        // Extract prefix and particles (normalize prefixo_classe with trailing '-')
+        let (prefixo_raw, particulas) = self.matrix.decompose_lexeme(lexeme_structure)?;
+        let prefixo = if prefixo_raw.ends_with('-') {
+            prefixo_raw
+        } else {
+            format!("{}-", prefixo_raw)
+        };
         
         // Convert to Tifinagh
         let tifinagh = to_tifinagh(lexeme_structure, &self.matrix)?;
@@ -132,14 +144,20 @@ impl LangueKernelInterface {
                 tifinagh,
                 sha256_current,
                 size_bytes as i64,
-                timestamp,
-                timestamp,
+                timestamp_iso,
+                timestamp_iso,
                 user_visible_name.unwrap_or(lexeme_structure),
                 metadata_json.unwrap_or("{}"),
             ],
         ).map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(
             format!("Database insert failed: {}", e)
         ))?;
+
+        self.db.execute(
+            "INSERT INTO handle_operations (handle, operation, new_path, timestamp, kernel_agent)
+             VALUES (?, 'CREATE', ?, ?, 'rust_langue')",
+            params![handle, file_path, timestamp_iso],
+        ).ok();
         
         Ok(handle)
     }
@@ -165,10 +183,10 @@ impl LangueKernelInterface {
             ))?;
         
         // Update last_accessed
-        let timestamp = Utc::now().timestamp();
+        let timestamp_iso = Utc::now().to_rfc3339();
         self.db.execute(
             "UPDATE langue_handles SET last_accessed = ? WHERE handle = ?",
-            params![timestamp, handle],
+            params![timestamp_iso, handle],
         ).ok();
         
         // Read file
@@ -215,7 +233,7 @@ impl LangueKernelInterface {
             ))?;
         
         // Update database
-        let timestamp = Utc::now().timestamp();
+        let timestamp_iso = Utc::now().to_rfc3339();
         self.db.execute(
             "UPDATE langue_handles SET current_path = ?, relocation_count = relocation_count + 1 WHERE handle = ?",
             params![new_path, handle],
@@ -225,7 +243,7 @@ impl LangueKernelInterface {
         self.db.execute(
             "INSERT INTO handle_operations (handle, operation, old_path, new_path, timestamp, kernel_agent)
              VALUES (?, 'relocate', ?, ?, ?, ?)",
-            params![handle, old_path, new_path, timestamp, kernel_agent],
+            params![handle, old_path, new_path, timestamp_iso, kernel_agent],
         ).ok();
         
         Ok(())
@@ -239,29 +257,28 @@ impl LangueKernelInterface {
     /// Returns:
     ///     List of (handle, lexeme, user_visible_name) tuples
     pub fn list_visible_handles(&self, prefixo_filter: Option<&str>) -> PyResult<Vec<(String, String, String)>> {
-        let query = if let Some(prefix) = prefixo_filter {
-            format!(
-                "SELECT handle, lexeme_structure, user_visible_name FROM langue_handles 
-                 WHERE kernel_visible = 1 AND prefixo_classe = '{}' ORDER BY created_at DESC",
-                prefix
-            )
-        } else {
-            "SELECT handle, lexeme_structure, user_visible_name FROM langue_handles 
-             WHERE kernel_visible = 1 ORDER BY created_at DESC".to_string()
-        };
-        
-        let mut stmt = self.db.prepare(&query)
-            .map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
-        
-        let rows = stmt.query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, String>(2)?,
-            ))
-        }).map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
-        
         let mut results = Vec::new();
+        if let Some(prefix) = prefixo_filter {
+            let mut stmt = self.db.prepare(
+                "SELECT handle, lexeme_structure, user_visible_name FROM langue_handles
+                 WHERE kernel_visible = 1 AND prefixo_classe = ? ORDER BY created_at DESC"
+            ).map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
+            let rows = stmt.query_map(params![prefix], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
+            }).map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
+            for row in rows {
+                results.push(row.map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?);
+            }
+            return Ok(results);
+        }
+
+        let mut stmt = self.db.prepare(
+            "SELECT handle, lexeme_structure, user_visible_name FROM langue_handles
+             WHERE kernel_visible = 1 ORDER BY created_at DESC"
+        ).map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
+        let rows = stmt.query_map([], |row| {
+            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, String>(2)?))
+        }).map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?;
         for row in rows {
             results.push(row.map_err(|e| PyErr::new::<pyo3::exceptions::PyRuntimeError, _>(e.to_string()))?);
         }
@@ -333,8 +350,8 @@ impl LangueKernelInterface {
                 script_tifinagh TEXT NOT NULL,
                 sha256_current TEXT NOT NULL,
                 size_bytes INTEGER NOT NULL,
-                created_at INTEGER NOT NULL,
-                last_accessed INTEGER NOT NULL,
+                created_at TEXT NOT NULL,
+                last_accessed TEXT,
                 relocation_count INTEGER NOT NULL DEFAULT 0,
                 kernel_visible INTEGER NOT NULL DEFAULT 1,
                 user_visible_name TEXT NOT NULL,
@@ -350,10 +367,10 @@ impl LangueKernelInterface {
                 operation TEXT NOT NULL,
                 old_path TEXT,
                 new_path TEXT,
-                timestamp INTEGER NOT NULL,
+                timestamp TEXT NOT NULL,
                 kernel_agent TEXT NOT NULL,
                 phi_ecosystem REAL,
-                psi_trace TEXT,
+                psi_trace REAL,
                 FOREIGN KEY (handle) REFERENCES langue_handles(handle)
             )",
             [],
