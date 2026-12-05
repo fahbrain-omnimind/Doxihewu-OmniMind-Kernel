@@ -99,25 +99,9 @@ pub struct Freud10DApparatus {
     pleasure_history: Vec<f32>,
 }
 
-#[pymethods]
 impl Freud10DApparatus {
-    /// Inicializa o aparato. n_neurons_per_dim por padrão = 128 (mantém compat).
-    #[new]
-    #[pyo3(signature = (n_neurons_per_dim = 128))]
-    fn new(n_neurons_per_dim: usize) -> Self {
-        Self {
-            n_neurons: n_neurons_per_dim,
-            n_dims: N_DIMS,
-            w: initialize_connectivity(),
-            state: Array1::<f32>::zeros(N_DIMS),
-            tension_history: Vec::with_capacity(1024),
-            pleasure_history: Vec::with_capacity(1024),
-        }
-    }
-
-    /// Forward pass: aplica perception → 5 iterações tanh(W.t() @ state).
-    /// Retorna (consciousness_scalar, state_vector_10d).
-    fn forward(&mut self, perception: Vec<f32>) -> PyResult<(f32, Vec<f32>)> {
+    /// Núcleo puro em Rust do forward pass (sem dependência de símbolos PyO3 em `cargo test`).
+    fn forward_inner(&mut self, perception: &[f32]) -> (f32, Vec<f32>) {
         // 1. Inicia state com média da perception em DIM_PHI
         let mut state = Array1::<f32>::zeros(N_DIMS);
         if !perception.is_empty() {
@@ -149,7 +133,30 @@ impl Freud10DApparatus {
         }
 
         let consciousness = state[DIM_OMEGA];
-        Ok((consciousness, state.to_vec()))
+        (consciousness, state.to_vec())
+    }
+}
+
+#[pymethods]
+impl Freud10DApparatus {
+    /// Inicializa o aparato. n_neurons_per_dim por padrão = 128 (mantém compat).
+    #[new]
+    #[pyo3(signature = (n_neurons_per_dim = 128))]
+    fn new(n_neurons_per_dim: usize) -> Self {
+        Self {
+            n_neurons: n_neurons_per_dim,
+            n_dims: N_DIMS,
+            w: initialize_connectivity(),
+            state: Array1::<f32>::zeros(N_DIMS),
+            tension_history: Vec::with_capacity(1024),
+            pleasure_history: Vec::with_capacity(1024),
+        }
+    }
+
+    /// Forward pass: aplica perception → 5 iterações tanh(W.t() @ state).
+    /// Retorna (consciousness_scalar, state_vector_10d).
+    fn forward(&mut self, perception: Vec<f32>) -> PyResult<(f32, Vec<f32>)> {
+        Ok(self.forward_inner(&perception))
     }
 
     /// Estado atual como dict {phi, psi, ..., lambda_}
@@ -365,4 +372,44 @@ fn omnimind_freud10d(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("N_DIMS", N_DIMS)?;
     m.add("FORWARD_ITERS", FORWARD_ITERS)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn connectivity_matrix_has_perceptual_feedback() {
+        let w = initialize_connectivity();
+        assert_eq!(w.shape(), &[N_DIMS, N_DIMS]);
+        assert!(w[[DIM_PHI, DIM_PHI]] > 0.0);
+        assert!(w[[DIM_OMEGA, DIM_PHI]] > 0.0);
+    }
+
+    #[test]
+    fn forward_updates_state_tension_and_pleasure() {
+        let mut app = Freud10DApparatus::new(128);
+        let (c1, s1) = app.forward_inner(&[0.8, 0.9, 0.7]);
+        assert_eq!(s1.len(), N_DIMS);
+        assert!(c1.is_finite());
+        assert_eq!(app.tension_history.len(), 1);
+        assert_eq!(app.pleasure_history.len(), 0);
+
+        let (_c2, s2) = app.forward_inner(&[0.1, 0.2]);
+        assert_eq!(app.tension_history.len(), 2);
+        assert_eq!(app.pleasure_history.len(), 1);
+        for v in s2 {
+            assert!((-1.0..=1.0).contains(&v));
+        }
+    }
+
+    #[test]
+    fn inrc_recommend_returns_valid_operator() {
+        let mut app = Freud10DApparatus::new(128);
+        let (op0, _) = app.inrc_recommend();
+        assert_eq!(op0, "N");
+        app.forward_inner(&[1.0; 10]);
+        let (op1, _) = app.inrc_recommend();
+        assert!(matches!(op1.as_str(), "I" | "N" | "R" | "C"));
+    }
 }

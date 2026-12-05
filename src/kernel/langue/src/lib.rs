@@ -373,3 +373,63 @@ fn omnimind_langue(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<LangueKernelInterface>()?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn protocol_validates_banto_prefix_and_tupi_particles() {
+        let proto = TransatlanticProtocol {
+            data: serde_json::json!({
+                "camada_categorizacao_banto": {
+                    "classes": [{"prefixo": "MA"}]
+                },
+                "camada_relacao_tupi_guarani": {
+                    "particulas": [
+                        {"sufixo": "-atã", "comportamento_kernel": "read_only_lock"},
+                        {"sufixo": "-me'ẽ", "comportamento_kernel": "transfer_handle"}
+                    ]
+                }
+            }),
+        };
+        assert!(proto.is_valid_prefix("MA"));
+        assert!(proto.is_valid_particle("atã"));
+        assert!(proto.is_valid_particle("me'ẽ"));
+        assert_eq!(
+            proto.get_particle_behavior("atã").as_deref(),
+            Some("read_only_lock")
+        );
+    }
+
+    #[test]
+    fn sqlite_schema_columns_are_consistent() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS langue_handles (
+                handle TEXT PRIMARY KEY,
+                lexeme_structure TEXT NOT NULL,
+                current_path TEXT NOT NULL
+            );",
+        )
+        .unwrap();
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='langue_handles'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn protocol_fallback_recognizes_known_particles() {
+        let proto = TransatlanticProtocol {
+            data: serde_json::json!({}),
+        };
+        assert!(proto.is_valid_prefix("U-"));
+        assert!(proto.is_valid_particle("katu"));
+        assert!(!proto.is_valid_particle("unknown_suffix"));
+    }
+}

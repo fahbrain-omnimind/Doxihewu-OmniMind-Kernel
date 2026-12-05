@@ -70,7 +70,7 @@ impl TransatlanticProtocol {
         Ok((prefix, particles))
     }
     
-    fn is_valid_prefix(&self, prefix: &str) -> bool {
+    pub(crate) fn is_valid_prefix(&self, prefix: &str) -> bool {
         // Check in matriz Banto (structure: {"classes": [{"prefixo": "U-", ...}, ...]})
         if let Some(banto) = self.data.get("camada_categorizacao_banto") {
             if let Some(classes) = banto.get("classes").and_then(|c| c.as_array()) {
@@ -88,7 +88,7 @@ impl TransatlanticProtocol {
         !prefix.is_empty() && prefix.chars().all(|c| c.is_uppercase() || c == '-')
     }
     
-    fn is_valid_particle(&self, particle: &str) -> bool {
+    pub(crate) fn is_valid_particle(&self, particle: &str) -> bool {
         // Check in camada Tupi (structure: {"particulas": [{"sufixo": "-atã", ...}, ...]})
         if let Some(tupi) = self.data.get("camada_relacao_tupi_guarani") {
             if let Some(particulas) = tupi.get("particulas").and_then(|p| p.as_array()) {
