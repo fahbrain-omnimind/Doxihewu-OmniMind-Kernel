@@ -217,3 +217,52 @@ pub struct BifurcationSummary {
     pub trend: i32,
     pub history_len: usize,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fixed_point_vs_chaotic_regime_detection() {
+        let mut monitor = HopfBifurcationMonitor::new(3);
+        let state = Array1::zeros(3);
+
+        let w_small = Array2::from_diag(&Array1::from_vec(vec![0.4, 0.3, 0.2]));
+        let (reg_small, rho_small) = monitor.update(&w_small, &state);
+        assert_eq!(reg_small, DynamicalRegime::FixedPoint);
+        assert!(rho_small < 1.0);
+
+        let w_large = Array2::from_diag(&Array1::from_vec(vec![2.0, 1.5, 1.2]));
+        let (reg_large, rho_large) = monitor.update(&w_large, &state);
+        assert_eq!(reg_large, DynamicalRegime::Chaotic);
+        assert!(rho_large > 1.0);
+    }
+
+    #[test]
+    fn bifurcation_just_occurred_detects_regime_transition() {
+        let mut monitor = HopfBifurcationMonitor::new(2);
+        let state = Array1::zeros(2);
+        let w_small = Array2::from_diag(&Array1::from_vec(vec![0.5, 0.5]));
+        let w_large = Array2::from_diag(&Array1::from_vec(vec![1.8, 1.8]));
+
+        monitor.update(&w_small, &state);
+        assert!(!monitor.bifurcation_just_occurred());
+
+        monitor.update(&w_large, &state);
+        assert!(monitor.bifurcation_just_occurred());
+    }
+
+    #[test]
+    fn spectral_radius_trend_tracks_increase() {
+        let mut monitor = HopfBifurcationMonitor::new(2);
+        let state = Array1::zeros(2);
+        for scale in [0.3, 0.8, 1.6] {
+            let w = Array2::from_diag(&Array1::from_vec(vec![scale, scale]));
+            monitor.update(&w, &state);
+        }
+        assert_eq!(monitor.spectral_radius_trend(), 1);
+        let summary = monitor.summary();
+        assert_eq!(summary.history_len, 3);
+        assert_eq!(summary.regime, DynamicalRegime::Chaotic);
+    }
+}
