@@ -147,10 +147,22 @@ fn write_frame(stream: &mut UnixStream, payload: &[u8]) -> std::io::Result<()> {
     stream.write_all(payload)
 }
 
+fn verified_socket_path(path: &str) -> Option<PathBuf> {
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+    let md = std::fs::symlink_metadata(path).ok()?;
+    if md.file_type().is_symlink() || !md.file_type().is_socket() {
+        return None;
+    }
+    if md.uid() != unsafe { libc::geteuid() } {
+        return None;
+    }
+    Some(PathBuf::from(path))
+}
+
 fn read_frame(stream: &mut UnixStream) -> Option<Value> {
     let mut header = [0u8; 10];
     stream.read_exact(&mut header).ok()?;
-    if &header[..5] != MAGIC {
+    if &header[..5] != MAGIC || header[5] != VERSION {
         return None;
     }
     let length = u32::from_be_bytes([header[6], header[7], header[8], header[9]]) as usize;
@@ -184,7 +196,10 @@ fn send_frame(id: &str, op: &str, args: &Value) -> CmdAck {
         detail,
         exec_ms: 0.0,
     };
-    let mut stream = match UnixStream::connect(CMD_SOCKET) {
+    let Some(sock_path) = verified_socket_path(CMD_SOCKET) else {
+        return unknown(json!({"reason": "socket_untrusted_or_missing"}));
+    };
+    let mut stream = match UnixStream::connect(sock_path) {
         Ok(s) => s,
         Err(e) => return unknown(json!({"reason": format!("connect:{e}")})),
     };
@@ -196,11 +211,15 @@ fn send_frame(id: &str, op: &str, args: &Value) -> CmdAck {
         .map(|d| d.as_secs_f64())
         .unwrap_or(0.0);
     let ca = canonical_args(args);
+    let sig = sign(id, op, &ca, ts);
+    if sig.is_empty() {
+        return unknown(json!({"reason": "no_auth_key"}));
+    }
     let lease_epoch = lease_epoch().unwrap_or(0);
     let req = json!({
         "v": VERSION, "kind": "command", "id": id, "ts": ts,
         "op": op, "args": args,
-        "auth": {"lease_epoch": lease_epoch, "sig": sign(id, op, &ca, ts)},
+        "auth": {"lease_epoch": lease_epoch, "sig": sig},
     });
     let payload = serde_json::to_vec(&req).unwrap_or_default();
     if write_frame(&mut stream, &payload).is_err() {
@@ -219,13 +238,20 @@ fn send_frame(id: &str, op: &str, args: &Value) -> CmdAck {
 
 // ── outbox (replay pós-desconexão) ─────────────────────────────────────────
 
+const OUTBOX_TTL_SECS: f64 = 3600.0;
+const OUTBOX_MAX_ATTEMPTS: i64 = 20;
+
 fn outbox_conn() -> Option<Connection> {
     let c = Connection::open(config_dir().join("command_outbox.db")).ok()?;
     let _ = c.execute_batch(
         "PRAGMA journal_mode=WAL;
          CREATE TABLE IF NOT EXISTS outbox(
            id TEXT PRIMARY KEY, op TEXT NOT NULL, args TEXT NOT NULL,
-           queued_mono REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0);",
+           queued_mono REAL NOT NULL, attempts INTEGER NOT NULL DEFAULT 0);
+         CREATE TABLE IF NOT EXISTS outbox_dead(
+           id TEXT PRIMARY KEY, op TEXT NOT NULL, args TEXT NOT NULL,
+           queued_mono REAL NOT NULL, attempts INTEGER NOT NULL,
+           dead_reason TEXT NOT NULL, moved_mono REAL NOT NULL);",
     );
     Some(c)
 }
@@ -239,10 +265,25 @@ fn outbox_enqueue(id: &str, op: &str, args: &Value) {
     }
 }
 
-/// Drena o outbox: reenvia fila com ts/sig frescos (mesmo `id` → dedupe).
-/// Chamado a cada ciclo do governor loop — barato quando vazio.
+/// Drena o outbox: reenvia fila com ts/sig frescos (mesmo `id` → dedupe),
+/// movendo itens expirados (>1h) ou com >=20 tentativas para `outbox_dead`.
 pub fn outbox_drain() -> usize {
     let Some(c) = outbox_conn() else { return 0 };
+    let now = mono_now();
+    let _ = c.execute(
+        "INSERT OR IGNORE INTO outbox_dead
+         SELECT id, op, args, queued_mono, attempts,
+                CASE WHEN (?1 - queued_mono) > ?2 THEN 'ttl_expired' ELSE 'max_attempts' END,
+                ?1
+         FROM outbox
+         WHERE (?1 - queued_mono) > ?2 OR attempts >= ?3",
+        rusqlite::params![now, OUTBOX_TTL_SECS, OUTBOX_MAX_ATTEMPTS],
+    );
+    let _ = c.execute(
+        "DELETE FROM outbox WHERE (?1 - queued_mono) > ?2 OR attempts >= ?3",
+        rusqlite::params![now, OUTBOX_TTL_SECS, OUTBOX_MAX_ATTEMPTS],
+    );
+
     let rows: Vec<(String, String, String)> = c
         .prepare("SELECT id, op, args FROM outbox ORDER BY queued_mono LIMIT 50")
         .and_then(|mut s| {
@@ -267,7 +308,8 @@ pub fn outbox_drain() -> usize {
 
 /// Handshake de capacidades — descobre supported_ops sem hardcodar.
 pub fn handshake() -> Option<Value> {
-    let mut stream = UnixStream::connect(CMD_SOCKET).ok()?;
+    let sock_path = verified_socket_path(CMD_SOCKET)?;
+    let mut stream = UnixStream::connect(sock_path).ok()?;
     let _ = stream.set_read_timeout(Some(Duration::from_millis(CMD_TIMEOUT_MS)));
     let req = json!({"kind": "handshake", "version": VERSION,
                      "capabilities": ["unit.restart", "memory.reclaim", "governor.status"]});

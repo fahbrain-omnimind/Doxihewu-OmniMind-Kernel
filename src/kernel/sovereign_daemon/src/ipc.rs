@@ -21,8 +21,21 @@
 
 use serde_json::Value;
 use std::io::Read;
+use std::os::unix::fs::{FileTypeExt, MetadataExt};
 use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
 use std::time::Duration;
+
+fn verified_socket_path(path: &str) -> Option<PathBuf> {
+    let md = std::fs::symlink_metadata(path).ok()?;
+    if md.file_type().is_symlink() || !md.file_type().is_socket() {
+        return None;
+    }
+    if md.uid() != unsafe { libc::geteuid() } {
+        return None;
+    }
+    Some(PathBuf::from(path))
+}
 
 const SOCKET_PATH: &str = "/tmp/omnimind_integration_loop.sock";
 const MAGIC: &[u8; 5] = b"OMNI3";
@@ -44,7 +57,10 @@ pub struct IpcState {
 /// Conecta ao publisher e lê o frame do estado. Blocking (timeout 1.5s).
 pub fn fetch_state() -> IpcState {
     let mut out = IpcState::default();
-    let mut stream = match UnixStream::connect(SOCKET_PATH) {
+    let Some(sock_path) = verified_socket_path(SOCKET_PATH) else {
+        return out;
+    };
+    let mut stream = match UnixStream::connect(sock_path) {
         Ok(s) => s,
         Err(_) => return out,
     };

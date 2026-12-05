@@ -483,7 +483,9 @@ fn main() {
             ));
         }
 
-        maybe_apply_actions(&stage, enable_heavy_stop);
+        if changed {
+            maybe_apply_actions(&stage, enable_heavy_stop);
+        }
 
         let payload = StatePayload {
             timestamp: SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs(),
@@ -495,7 +497,10 @@ fn main() {
         };
 
         if let Ok(json_str) = serde_json::to_string_pretty(&payload) {
-            let _ = fs::write(&state_path, json_str);
+            let tmp_path = state_path.with_extension("tmp");
+            if fs::write(&tmp_path, &json_str).is_ok() {
+                let _ = fs::rename(&tmp_path, &state_path);
+            }
         }
     }
 }
