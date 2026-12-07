@@ -142,7 +142,8 @@ def main() -> int:
     coup = json.loads((cons_dir / "coupling_history.json").read_text(encoding="utf-8"))
     dec = json.loads((cons_dir / "decay_history.json").read_text(encoding="utf-8"))
     dod = json.loads((cons_dir / "dodecatiad_live.json").read_text(encoding="utf-8"))
-    ro = json.loads((NATIVE_ROOT / "research_output.json").read_text(encoding="utf-8"))
+    ro_path = NATIVE_ROOT / "research_output.json"
+    ro = json.loads(ro_path.read_text(encoding="utf-8")) if ro_path.is_file() else {}
 
     houses = dod.get("houses") or {}
     omega_ch = houses.get("omega_channels") or {}
