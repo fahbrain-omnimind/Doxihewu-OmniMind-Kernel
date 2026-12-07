@@ -26,7 +26,7 @@ size_categories:
 >
 > - **Portal Científico & Auditoria Aberta (GitHub Pages):** https://fahbrain-omnimind.github.io/Doxihewu-OmniMind-Kernel/
 > - **Wiki do Projeto:** https://github.com/fahbrain-omnimind/Doxihewu-OmniMind-Kernel/wiki
-> - **Artigo *Computação Psicanalítica v3.0*:** [Zenodo DOI: 10.5281/zenodo.24569374](https://doi.org/10.5281/zenodo.24569374) · [PT-BR (PDF)](docs/zenodo_packs/computacao_psicanalitica_v3_20261126/Computacao_Psicanalitica_v3.0.pdf) · [EN (PDF)](docs/zenodo_packs/computacao_psicanalitica_v3_20261126/Computacao_Psicanalitica_v3.0_EN.pdf) · [Apoio e Auditoria](AUDIT_AND_SUPPORT.md)
+> - **Artigo *Computação Psicanalítica v3.2*:** [Zenodo DOI: 10.5281/zenodo.24836647](https://doi.org/10.5281/zenodo.24836647) (Concept DOI: [10.5281/zenodo.24569373](https://doi.org/10.5281/zenodo.24569373)) · [PT-BR (MD)](docs/zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2.md) / [PT-BR (PDF)](docs/zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2.pdf) · [EN (MD)](docs/zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2_EN.md) / [EN (PDF)](docs/zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2_EN.pdf) · [Apoio e Auditoria](AUDIT_AND_SUPPORT.md)
 
 > [!IMPORTANT]
 > **This is real, running code — not a simulation.** The Rust crates in `src/kernel/`
@@ -96,6 +96,7 @@ Contributors: AGY/Antigravity, Devin, Erika, DeepSeek/Kalungai.
   - **EN (PDF / Markdown):** [`livro_vfinal_clean_v2_EN.pdf`](docs/zenodo_packs/livro_v242_rev2_20261126/livro_vfinal_clean_v2_EN.pdf) · [`livro_vfinal_clean_EN.md`](docs/zenodo_packs/livro_v242_rev2_20261126/livro_vfinal_clean_EN.md) · [`zenodo_livro_vfinal_header_v2_EN.md`](docs/zenodo_packs/livro_v242_rev2_20261126/zenodo_livro_vfinal_header_v2_EN.md)
   - **Changelog:** [`CHANGELOG_v2.4.2.md`](docs/zenodo_packs/livro_v242_rev2_20261126/CHANGELOG_v2.4.2.md)
 - **Compressed Unified Evidence Database (`unified_evidence_v3.tar.gz`, 71.13 MiB, 62 tables / 883,164 rows):** attached to the [GitHub Release `v2.4.2-rev2`](https://github.com/fahbrain-omnimind/Doxihewu-OmniMind-Kernel/releases/tag/v2.4.2-rev2), [GitLab Release `v2.4.2-rev2`](https://gitlab.com/zephyrix/Doxihewu-OmniMind-Kernel/-/releases/v2.4.2-rev2), and Zenodo (**https://doi.org/10.5281/zenodo.24548874**), with live SQLite/Parquet mirror on HuggingFace (`fabricioslv/omnimind-dodecatiad-v3-evidence`).
+- **Additional v3.2 Experiment & Neuro/Cosmophysics Banks (2026-12-04):** [`GRANGER_L4_AND_10K_SYNTHESIS_20261204.md`](https://github.com/fahbrain-omnimind/omni_worker/blob/master/docs/results/GRANGER_L4_AND_10K_SYNTHESIS_20261204.md) (`omni_worker`), [`fabricioslv/omnimind-gaia-dr4-milkyway`](https://huggingface.co/datasets/fabricioslv/omnimind-gaia-dr4-milkyway), [`fabricioslv/omnimind-neuro-tacs-fiene-2026`](https://huggingface.co/datasets/fabricioslv/omnimind-neuro-tacs-fiene-2026), and [`fabricioslv/omnimind-fmri-percimag-parquets`](https://huggingface.co/datasets/fabricioslv/omnimind-fmri-percimag-parquets).
 
 If you use, reference, or build upon this work, cite the book and this repository.
 

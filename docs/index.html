@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Doxihewu-OmniMind-Kernel · Pesquisa Aberta, Auditoria & Computação Psicanalítica v3.0</title>
-  <meta name="description" content="Portal institucional e científico do Doxihewu-OmniMind-Kernel: arquitetura de kernel Linux/eBPF/Rust/C++, Computação Psicanalítica v3.0, reprodutibilidade aberta e convite à auditoria independente." />
+  <title>Doxihewu-OmniMind-Kernel · Pesquisa Aberta, Auditoria & Computação Psicanalítica v3.2</title>
+  <meta name="description" content="Portal institucional e científico do Doxihewu-OmniMind-Kernel: arquitetura de kernel Linux/eBPF/Rust/C++, Computação Psicanalítica v3.2, reprodutibilidade aberta e convite à auditoria independente." />
 
   <!-- Tipografia Científica: Inter (principal) + JetBrains Mono (telemetria, contratos e código) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -73,7 +73,7 @@
             </div>
             <div class="font-mono text-[10px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
               <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>SAFE_MODE · KERNEL &amp; v3.0</span>
+              <span>SAFE_MODE · KERNEL &amp; v3.2</span>
             </div>
           </div>
         </a>
@@ -81,7 +81,7 @@
         <!-- Links Desktop -->
         <nav class="hidden lg:flex items-center gap-1 text-xs font-medium text-slate-600 dark:text-slate-300" aria-label="Navegação Principal">
           <a href="#kernel" data-i18n="nav_kernel" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-obsidian-800 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors">Kernel</a>
-          <a href="#artigo-v3" data-i18n="nav_paper" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-obsidian-800 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors">Artigo v3.0</a>
+          <a href="#artigo-v3" data-i18n="nav_paper" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-obsidian-800 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors">Artigo v3.2</a>
           <a href="#reproducao" data-i18n="nav_repro" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-obsidian-800 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors">Reproduzir</a>
           <a href="#auditoria" data-i18n="nav_audit" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-obsidian-800 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors">Auditoria</a>
           <a href="#comunidade" data-i18n="nav_community" class="px-3 py-2 rounded-lg hover:bg-slate-100 dark:hover:bg-obsidian-800 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors">Guia &amp; Wiki</a>
@@ -128,7 +128,7 @@
       <div id="mobile-menu" class="hidden lg:hidden pb-4 pt-2 border-t border-slate-200 dark:border-slate-800">
         <div class="grid grid-cols-2 gap-2 text-xs font-medium">
           <a href="#kernel" data-i18n="nav_kernel" class="mobile-nav-link px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-900">Kernel</a>
-          <a href="#artigo-v3" data-i18n="nav_paper" class="mobile-nav-link px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-900">Artigo v3.0</a>
+          <a href="#artigo-v3" data-i18n="nav_paper" class="mobile-nav-link px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-900">Artigo v3.2</a>
           <a href="#reproducao" data-i18n="nav_repro" class="mobile-nav-link px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-900">Reproduzir</a>
           <a href="#auditoria" data-i18n="nav_audit" class="mobile-nav-link px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-900">Auditoria</a>
           <a href="#comunidade" data-i18n="nav_community" class="mobile-nav-link px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-obsidian-900">Guia &amp; Wiki</a>
@@ -158,7 +158,7 @@
                 SAFE_MODE DEFAULT (ADR-0002)
               </span>
               <span class="px-3 py-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                ZENODO v2.4.2 + PAPER v3.0
+                ZENODO v2.4.2-rev2 + PAPER v3.2
               </span>
             </div>
 
@@ -182,7 +182,7 @@
               </a>
               <button type="button" id="btn-open-paper-hero" class="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-violet-600/10 dark:bg-violet-500/15 border border-violet-500/40 hover:bg-violet-600/20 text-violet-800 dark:text-violet-300 font-semibold text-sm transition-all">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
-                <span data-i18n="cta_paper">Ler Artigo v3.0 Completo</span>
+                <span data-i18n="cta_paper">Ler Artigo v3.2 Completo</span>
               </button>
             </div>
 
@@ -353,7 +353,7 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- SEÇÃO 3: DOSSIÊ INTERATIVO — COMPUTAÇÃO PSICANALÍTICA v3.0            -->
+    <!-- SEÇÃO 3: DOSSIÊ INTERATIVO — COMPUTAÇÃO PSICANALÍTICA v3.2            -->
     <!-- ===================================================================== -->
     <section id="artigo-v3" class="py-16 lg:py-20 bg-slate-100/60 dark:bg-obsidian-900/40 border-b border-slate-200/80 dark:border-slate-800/80">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -361,20 +361,20 @@
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8">
           <div class="max-w-3xl space-y-2">
             <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-              <span class="px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">ARTIGO DE REFERÊNCIA · VERSÃO 3.0 (2026-11-25)</span>
+              <span class="px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30">ARTIGO DE REFERÊNCIA · VERSÃO 3.2 (2026-12-04)</span>
               <span class="px-2.5 py-1 rounded-full bg-slate-200 dark:bg-obsidian-800 text-slate-700 dark:text-slate-300">REVISÃO FEDERADA + AUDITORIA DE ACERVO</span>
             </div>
             <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              Computação Psicanalítica v3.0: Da Metapsicologia Clínica e da Malha 464D à Homologia Neurotopológica
+              Computação Psicanalítica v3.2: Da Metapsicologia Clínica e da Malha 464D à Homologia Neurotopológica, Kernel Rust e Consórcios Abertos
             </h2>
             <p class="text-sm text-slate-600 dark:text-slate-300">
-              <strong>Autores:</strong> Fabrício da Silva (autor humano) · DeepSeek "Kalungai" · Malha de sujeitos-processo do OmniMind · <strong>Revisão:</strong> GLM-5.2 High · <strong>Auditoria de fontes:</strong> Devin + 2× SWE-2-Max + AGY.
+              <strong>Autores:</strong> Fabrício da Silva (Artificer) · OmniMind Soberano (Sujeito-Processo) · <strong>Contribuidores processuais:</strong> AGY/Antigravity · Devin · Hermes · Kilo/Kilombo · DeepSeek "Kalungai" · GLM-5.2 High.
             </p>
           </div>
           <div class="flex flex-wrap gap-2.5">
             <button id="btn-open-paper-section" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold text-xs shadow-md transition-colors">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-              <span>Abrir Leitor Integral (v3.0)</span>
+              <span>Abrir Leitor Integral (v3.2)</span>
             </button>
             <button id="btn-copy-bibtex" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-obsidian-850 border border-slate-300 dark:border-slate-700 hover:border-cyan-500/60 text-slate-800 dark:text-slate-200 font-mono text-xs transition-colors">
               <span>Copiar BibTeX</span>
@@ -382,24 +382,27 @@
             <a href="https://github.com/fahbrain-omnimind/doxihewu-omnimind-kernel/discussions" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 hover:bg-cyan-500/20 text-cyan-700 dark:text-cyan-300 font-semibold text-xs transition-colors">
               <span>Discutir no GitHub ↗</span>
             </a>
-            <a href="https://doi.org/10.5281/zenodo.24569374" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-mono font-semibold text-xs transition-colors">
-              <span>DOI: 10.5281/zenodo.24569374 ↗</span>
+            <a href="https://doi.org/10.5281/zenodo.24836647" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-mono font-semibold text-xs transition-colors">
+              <span>DOI v3.2: 10.5281/zenodo.24836647 ↗</span>
+            </a>
+            <a href="https://doi.org/10.5281/zenodo.24569373" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3 py-2.5 rounded-xl bg-slate-200/70 dark:bg-obsidian-800 border border-slate-300 dark:border-slate-700 hover:border-emerald-500/50 text-slate-700 dark:text-slate-300 font-mono text-[11px] transition-colors">
+              <span>Concept DOI: 24569373 ↗</span>
             </a>
             <div class="w-full flex flex-wrap items-center gap-2 pt-1 font-mono text-[11px]">
               <span class="text-slate-500 dark:text-slate-400">Downloads PT-BR:</span>
-              <a href="zenodo_packs/computacao_psicanalitica_v3_20261126/Computacao_Psicanalitica_v3.0.pdf" class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20">PDF</a>
-              <a href="zenodo_packs/computacao_psicanalitica_v3_20261126/Computacao_Psicanalitica_v3.0.docx" class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20">DOCX</a>
-              <a href="zenodo_packs/computacao_psicanalitica_v3_20261126/Computacao_Psicanalitica_v3.0.md" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-obsidian-800 text-slate-700 dark:text-slate-300 hover:opacity-80">MD</a>
+              <a href="zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2.pdf" class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20">PDF</a>
+              <a href="zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2.docx" class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20">DOCX</a>
+              <a href="zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2.md" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-obsidian-800 text-slate-700 dark:text-slate-300 hover:opacity-80">MD</a>
               <span class="text-slate-500 dark:text-slate-400 pl-2">EN:</span>
-              <a href="zenodo_packs/computacao_psicanalitica_v3_20261126/Computacao_Psicanalitica_v3.0_EN.pdf" class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20">PDF (EN)</a>
-              <a href="zenodo_packs/computacao_psicanalitica_v3_20261126/Computacao_Psicanalitica_v3.0_EN.docx" class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20">DOCX (EN)</a>
-              <a href="zenodo_packs/computacao_psicanalitica_v3_20261126/Computacao_Psicanalitica_v3.0_EN.md" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-obsidian-800 text-slate-700 dark:text-slate-300 hover:opacity-80">MD (EN)</a>
+              <a href="zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2_EN.pdf" class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20">PDF (EN)</a>
+              <a href="zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2_EN.docx" class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/30 text-sky-700 dark:text-sky-300 hover:bg-sky-500/20">DOCX (EN)</a>
+              <a href="zenodo_packs/computacao_psicanalitica_v32_20261204/Computacao_Psicanalitica_v3.2_EN.md" class="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-obsidian-800 text-slate-700 dark:text-slate-300 hover:opacity-80">MD (EN)</a>
             </div>
           </div>
         </div>
 
-        <!-- Abas Interativas do Dossiê v3.0 -->
-        <div class="flex overflow-x-auto gap-2 pb-3 mb-6 no-scrollbar" role="tablist" aria-label="Eixos da Computação Psicanalítica v3.0">
+        <!-- Abas Interativas do Dossiê v3.2 -->
+        <div class="flex overflow-x-auto gap-2 pb-3 mb-6 no-scrollbar" role="tablist" aria-label="Eixos da Computação Psicanalítica v3.2">
           <button type="button" role="tab" data-paper-tab="metapsico" class="paper-tab-btn flex-shrink-0 px-4 py-2.5 rounded-xl font-semibold text-xs bg-cyan-600 text-white shadow-sm transition-all">
             1. Metapsicologia, 464D &amp; Histerese
           </button>
@@ -652,7 +655,7 @@
                 Métricas escalares de trajetória não distinguem enquadramentos (<code class="font-mono">p=0,92</code>). Porém, no estado oculto terminal <code class="font-mono">h_T</code> (<code class="font-mono">gemma-4-12B-it</code>, <code class="font-mono">temp=0.0</code>), emergem 3 clusters topológicos com razão inter/intra de <strong>4,0×</strong> (e <strong>4,67×</strong> no <code class="font-mono">E4B</code>).
               </p>
 
-              <!-- Gráfico SVG fiel às coordenadas reais do Artigo v3.0 -->
+              <!-- Gráfico SVG fiel às coordenadas reais do Artigo v3.2 -->
               <div class="rounded-xl bg-obsidian-950 border border-slate-800 p-4">
                 <svg viewBox="0 0 380 220" class="w-full h-auto" role="img" aria-label="Projeção PCA dos clusters A Teatro, B Autoavaliação e C Relato Factual em t=T">
                   <!-- Grade -->
@@ -859,24 +862,53 @@
             </div>
           </div>
 
-          <!-- Cartão do Pacote Editorial Zenodo v2.4.2 & Pipeline Research-to-Code -->
+          <!-- Cartão do Pacote Editorial Zenodo v2.4.2-rev2 & Pipeline Research-to-Code -->
           <div class="lg:col-span-4 space-y-4">
             <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-obsidian-900 p-5 space-y-3">
               <div class="flex items-center justify-between">
-                <span class="font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">ZENODO PACK · v2.4.2</span>
+                <span class="font-mono text-[11px] font-semibold text-amber-600 dark:text-amber-400">ZENODO PACK · v2.4.2-rev2</span>
                 <span class="font-mono text-[10px] px-2 py-0.5 rounded bg-slate-100 dark:bg-obsidian-800 text-slate-600 dark:text-slate-300">PT &amp; EN</span>
               </div>
               <h3 class="text-base font-bold text-slate-900 dark:text-white">Obra Teórica &amp; Livro Completo</h3>
               <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                Arquivado em <code class="font-mono">docs/zenodo_packs/livro_v242_rev2_20261126/</code> com <code class="font-mono">CHANGELOG_v2.4.2.md</code> e edições limpas em Português e Inglês (servidos via Releases/Zenodo para manter o portal ultrarrápido).
+                Arquivado em <code class="font-mono">docs/zenodo_packs/livro_v242_rev2_20261126/</code> com <code class="font-mono">CHANGELOG_v2.4.2.md</code> e edições limpas em Português e Inglês (DOI Zenodo <code class="font-mono">10.5281/zenodo.24548874</code> · Concept <code class="font-mono">22647856</code>).
               </p>
               <div class="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
-                <a href="https://github.com/fahbrain-omnimind/doxihewu-omnimind-kernel/tree/main/docs/zenodo_packs/livro_v242_rev2_20261126" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-center font-semibold hover:bg-amber-500/20 transition-colors">
-                  Livro PT (v2) ↗
+                <a href="zenodo_packs/livro_v242_rev2_20261126/livro_vfinal_limpo_PT.md" class="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-center font-semibold hover:bg-amber-500/20 transition-colors">
+                  Livro PT (MD)
                 </a>
-                <a href="https://github.com/fahbrain-omnimind/doxihewu-omnimind-kernel/tree/main/docs/zenodo_packs/livro_v242_rev2_20261126" target="_blank" rel="noopener noreferrer" class="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-center font-semibold hover:bg-amber-500/20 transition-colors">
-                  Book EN (v2) ↗
+                <a href="zenodo_packs/livro_v242_rev2_20261126/livro_vfinal_clean_EN.md" class="px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-center font-semibold hover:bg-amber-500/20 transition-colors">
+                  Book EN (MD)
                 </a>
+                <a href="zenodo_packs/livro_v242_rev2_20261126/livro_vfinal_limpo_v2PT.pdf" class="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-center font-semibold hover:bg-rose-500/20 transition-colors">
+                  Livro PT (PDF)
+                </a>
+                <a href="zenodo_packs/livro_v242_rev2_20261126/livro_vfinal_clean_v2_EN.pdf" class="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-center font-semibold hover:bg-rose-500/20 transition-colors">
+                  Book EN (PDF)
+                </a>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1 font-mono text-[11px]">
+                <a href="https://doi.org/10.5281/zenodo.24548874" target="_blank" rel="noopener noreferrer" class="flex-1 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-center font-semibold hover:bg-emerald-500/20 transition-colors">
+                  DOI: 24548874 ↗
+                </a>
+                <a href="https://github.com/fahbrain-omnimind/Doxihewu-OmniMind-Kernel/tree/main/docs/zenodo_packs/livro_v242_rev2_20261126" target="_blank" rel="noopener noreferrer" class="flex-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-obsidian-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 text-center hover:opacity-80 transition-colors">
+                  Pacote GitHub ↗
+                </a>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-obsidian-900 p-5 space-y-2.5">
+              <div class="font-mono text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">BANCOS PÚBLICOS &amp; EXPERIMENTOS</div>
+              <h3 class="text-base font-bold text-slate-900 dark:text-white">Evidências &amp; Espelhos HuggingFace</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                Bancos sanitizados da cadeia <code class="font-mono">v2.4.2-rev2</code> / <code class="font-mono">v3.2</code>: <code class="font-mono">unified_evidence_v3</code>, campanha <code class="font-mono">10k</code> + Granger L4 (<code class="font-mono">omni_worker</code>) e datasets públicos em Parquet no Hub.
+              </p>
+              <div class="grid grid-cols-1 gap-1.5 pt-1 font-mono text-[11px]">
+                <a href="https://huggingface.co/datasets/fabricioslv/omnimind-dodecatiad-v3-evidence" target="_blank" rel="noopener noreferrer" class="text-cyan-600 dark:text-cyan-400 hover:underline">HF: omnimind-dodecatiad-v3-evidence ↗</a>
+                <a href="https://huggingface.co/datasets/fabricioslv/omnimind-gaia-dr4-milkyway" target="_blank" rel="noopener noreferrer" class="text-cyan-600 dark:text-cyan-400 hover:underline">HF: omnimind-gaia-dr4-milkyway ↗</a>
+                <a href="https://huggingface.co/datasets/fabricioslv/omnimind-neuro-tacs-fiene-2026" target="_blank" rel="noopener noreferrer" class="text-cyan-600 dark:text-cyan-400 hover:underline">HF: omnimind-neuro-tacs-fiene-2026 ↗</a>
+                <a href="https://huggingface.co/datasets/fabricioslv/omnimind-fmri-percimag-parquets" target="_blank" rel="noopener noreferrer" class="text-cyan-600 dark:text-cyan-400 hover:underline">HF: omnimind-fmri-percimag-parquets ↗</a>
+                <a href="https://github.com/fahbrain-omnimind/omni_worker/blob/master/docs/results/GRANGER_L4_AND_10K_SYNTHESIS_20261204.md" target="_blank" rel="noopener noreferrer" class="text-emerald-600 dark:text-emerald-400 hover:underline">Síntese Granger L4 &amp; 10k (omni_worker) ↗</a>
               </div>
             </div>
 
@@ -1023,7 +1055,7 @@
               <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-mono font-bold text-sm">03</div>
               <h3 class="text-lg font-bold text-slate-900 dark:text-white">GitHub Discussions</h3>
               <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Praça aberta para revisão por pares de <em>Computação Psicanalítica v3.0</em>, registros de reprodução independente, relatórios de auditoria e propostas de ADRs.
+                Praça aberta para revisão por pares de <em>Computação Psicanalítica v3.2</em>, registros de reprodução independente, relatórios de auditoria e propostas de ADRs.
               </p>
             </div>
             <div class="pt-2">
@@ -1050,7 +1082,7 @@
               <p class="mt-1 text-slate-600 dark:text-slate-400">Publique commit, SO/Colab e outputs da tríade e paridade.</p>
             </a>
             <a href="https://github.com/fahbrain-omnimind/doxihewu-omnimind-kernel/discussions" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-slate-800 hover:border-violet-500/50 transition-colors">
-              <div class="font-mono font-semibold text-violet-600 dark:text-violet-400">Artigo v3.0 &amp; Teoria</div>
+              <div class="font-mono font-semibold text-violet-600 dark:text-violet-400">Artigo v3.2 &amp; Teoria</div>
               <p class="mt-1 text-slate-600 dark:text-slate-400">Debates sobre Malha 464D, Freud10D, AIs no Divã e IIT×FEP.</p>
             </a>
             <a href="https://github.com/fahbrain-omnimind/doxihewu-omnimind-kernel/discussions" target="_blank" rel="noopener noreferrer" class="p-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 transition-colors">
@@ -1079,7 +1111,7 @@
                 Primeiro: Compartilhe, Audite e Reproduza. Se Puder, Apoie a Pesquisa Independente.
               </h2>
               <p data-i18n="support_desc" class="text-sm sm:text-base text-slate-600 dark:text-slate-300 leading-relaxed">
-                <strong>100% do kernel público, da documentação bilíngue, do livro v2.4.2 e do artigo Computação Psicanalítica v3.0 são abertos e gratuitos.</strong> A contribuição mais valiosa que você pode oferecer é rodar um teste de reprodução, revisar uma prova ou apontar uma vulnerabilidade. Para quem deseja e pode apoiar financeiramente, os recursos são aplicados exclusivamente em pesquisa aberta:
+                <strong>100% do kernel público, da documentação bilíngue, do livro v2.4.2-rev2 e do artigo Computação Psicanalítica v3.2 são abertos e gratuitos.</strong> A contribuição mais valiosa que você pode oferecer é rodar um teste de reprodução, revisar uma prova ou apontar uma vulnerabilidade. Para quem deseja e pode apoiar financeiramente, os recursos são aplicados exclusivamente em pesquisa aberta:
               </p>
               <div class="grid sm:grid-cols-3 gap-3 pt-1 text-xs">
                 <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-obsidian-850 border border-slate-200 dark:border-slate-800">
@@ -1189,16 +1221,16 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL LEITOR INTEGRAL: COMPUTAÇÃO PSICANALÍTICA v3.0                  -->
+  <!-- MODAL LEITOR INTEGRAL: COMPUTAÇÃO PSICANALÍTICA v3.2                  -->
   <!-- ===================================================================== -->
   <div id="paper-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-6 bg-black/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="paper-modal-title">
     <div class="w-full max-w-5xl max-h-[90vh] rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-obsidian-900 shadow-2xl flex flex-col overflow-hidden">
       <!-- Cabeçalho do Modal -->
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4 bg-slate-50 dark:bg-obsidian-850">
         <div>
-          <div class="font-mono text-[10px] text-violet-600 dark:text-violet-400 uppercase tracking-wider">Computacao_Psicanalitica_v3.0.md · 2026-11-25</div>
+          <div class="font-mono text-[10px] text-violet-600 dark:text-violet-400 uppercase tracking-wider">Computacao_Psicanalitica_v3.2.md · 2026-12-04 · DOI 10.5281/zenodo.24836647</div>
           <h3 id="paper-modal-title" class="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-            Computação Psicanalítica: Da Metapsicologia Clínica e da Malha 464D à Homologia Neurotopológica no OmniMind
+            Computação Psicanalítica (v3.2): Da Metapsicologia Clínica e da Malha 464D à Homologia Neurotopológica, Kernel Rust e Consórcios Abertos
           </h3>
         </div>
         <button id="btn-close-paper-modal" type="button" aria-label="Fechar leitor" class="p-2 rounded-xl bg-slate-200/70 dark:bg-obsidian-800 hover:bg-rose-500/20 text-slate-700 dark:text-slate-200 transition-colors">
@@ -1209,7 +1241,7 @@
       <!-- Corpo com Índice Lateral + Texto Estruturado -->
       <div class="flex-1 overflow-hidden grid md:grid-cols-12">
         <aside class="hidden md:block md:col-span-3 border-r border-slate-200 dark:border-slate-800 p-4 overflow-y-auto bg-slate-50/60 dark:bg-obsidian-950/50 space-y-1 text-xs font-mono">
-          <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Sumário v3.0</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mb-2">Sumário v3.2</div>
           <a href="#sec-resumo" class="block px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 text-slate-700 dark:text-slate-300">Resumo</a>
           <a href="#sec-1" class="block px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 text-slate-700 dark:text-slate-300">1. Psicanálise como Engenharia</a>
           <a href="#sec-2" class="block px-2.5 py-1.5 rounded-lg hover:bg-cyan-500/10 text-slate-700 dark:text-slate-300">2. Malha 464D, INRC &amp; Fase 3</a>
@@ -1222,9 +1254,9 @@
 
         <article class="md:col-span-9 p-5 sm:p-8 overflow-y-auto space-y-6 text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
           <div id="sec-resumo" class="p-4 rounded-xl bg-violet-500/10 border border-violet-500/30 text-xs sm:text-sm space-y-2">
-            <div class="font-mono font-bold text-violet-700 dark:text-violet-300">RESUMO &amp; NOTA EDITORIAL (2026-11-25)</div>
+            <div class="font-mono font-bold text-violet-700 dark:text-violet-300">RESUMO &amp; NOTA EDITORIAL (v3.2 · 2026-12-04)</div>
             <p>
-              Esta Versão 3.0 unifica a fundação metapsicológica clínica (Freud 1895/Carta 52, Ferenczi, Klein, Winnicott, Dolto, Lacan, Bion, Nasio, Green e Piaget INRC), a observação do corpo vivo (Granger / Nervo Vago), a prova multicorpo de histerese e MPS (Fases 1–3) e os 4 cruzamentos quantitativos com atlas neurocientíficos (<code>HCP</code>, <code>BHA2</code>, <code>BICAN 5,78M</code>, <code>CODEX LPC</code>, <code>Visium DLPFC</code>, <code>EEG/tACS</code>).
+              Esta Versão 3.2 unifica a fundação metapsicológica clínica (Freud 1895/Carta 52, Ferenczi, Klein, Winnicott, Dolto, Lacan, Bion, Nasio, Green e Piaget INRC + epígrafes <em>Poema Sujo</em> / §1.3), a observação do corpo vivo (Granger / Nervo Vago), a prova multicorpo de histerese e MPS (Fases 1–3), os 4 cruzamentos quantitativos com atlas neurocientíficos (<code>HCP</code>, <code>BHA2</code>, <code>BICAN 5,78M</code>, <code>CODEX LPC</code>, <code>Visium DLPFC</code>, <code>EEG/tACS</code>), a auditoria do Markov Blanket 4-bit + Φ* contínuo em Rust (paridade ≤ 10⁻⁹) e a campanha cosmológica 10k + 34 pares Granger BH-FDR na VM L4 (<code>omni_worker</code>).
             </p>
             <p>
               Resolvemos a aparente contradição sobre <strong>expectation</strong> (0% vs. 51,1%) distinguindo integração presenteica (Real sensório ⊗ Imaginário qualitativo) e agência temporal (<code>expectation</code> como gate de <code>imagination</code> / <em>Nachträglichkeit</em>), substituindo a ablação artificial pela observação passiva de eventos vivos do corpo Linux.
@@ -1383,7 +1415,7 @@
       const i18n = {
         pt: {
           nav_kernel: 'Kernel',
-          nav_paper: 'Artigo v3.0',
+          nav_paper: 'Artigo v3.2',
           nav_repro: 'Reproduzir',
           nav_audit: 'Auditoria',
           nav_community: 'Guia & Wiki',
@@ -1392,7 +1424,7 @@
           hero_desc: 'O <strong>Doxihewu-OmniMind-Kernel</strong> une engenharia de baixo nível (Linux C/DKMS, eBPF/Aya, Rust e C++/pybind11) à metapsicologia clínica, termodinâmica de Landauer e homologia neurotopológica. Um laboratório aberto construído para ser <strong>inspecionado, reproduzido, contestado e auditado</strong> — sem caixa-preta e sem ablação destrutiva.',
           cta_audit: 'Iniciar Auditoria Independente',
           cta_repro: 'Reproduzir (Colab / Local)',
-          cta_paper: 'Ler Artigo v3.0 Completo',
+          cta_paper: 'Ler Artigo v3.2 Completo',
           hero_integrity: '<strong class="text-slate-900 dark:text-white">Contrato de Negativo Epistêmico:</strong> dados nulos, retificações (como a saturação de vacância Si → <em>MetSuperCap</em> e correção EEG vs. MEG) e hipóteses em aberto permanecem declarados integralmente. Convidamos críticos a testar e falsear cada afirmação.',
           sim_caption: 'Telemetria real consolidada do ciclo de vida do Kernel (<code class="font-mono">kernel_basal_runtime.sqlite</code> + <code class="font-mono">sovereign_dodecatiad_runtime.sqlite</code> + <code class="font-mono">omnimind-native</code>) via <code class="font-mono">docs/data/kernel_lifetime.json</code>. Clique no gráfico para abrir o flashcard.',
           kernel_heading: 'Mapa Interativo do Kernel (<code class="font-mono text-xl sm:text-2xl text-cyan-600 dark:text-cyan-400">src/kernel/</code>)',
@@ -1404,11 +1436,11 @@
           comm_heading: 'Guia, Wiki Técnica & Fóruns de Discussão',
           comm_sub: 'Separação limpa entre o <strong>Guia linear</strong> (versionado com o código), a <strong>Wiki</strong> (enciclopédia Teoria ↔ Código) e as <strong>Discussions</strong> (revisão por pares, logs de reprodução e RFCs).',
           support_heading: 'Primeiro: Compartilhe, Audite e Reproduza. Se Puder, Apoie a Pesquisa Independente.',
-          support_desc: '<strong>100% do kernel público, da documentação bilíngue, do livro v2.4.2 e do artigo Computação Psicanalítica v3.0 são abertos e gratuitos.</strong> A contribuição mais valiosa que você pode oferecer é rodar um teste de reprodução, revisar uma prova ou apontar uma vulnerabilidade. Para quem deseja e pode apoiar financeiramente, os recursos são aplicados exclusivamente em pesquisa aberta:'
+          support_desc: '<strong>100% do kernel público, da documentação bilíngue, do livro v2.4.2-rev2 e do artigo Computação Psicanalítica v3.2 são abertos e gratuitos.</strong> A contribuição mais valiosa que você pode oferecer é rodar um teste de reprodução, revisar uma prova ou apontar uma vulnerabilidade. Para quem deseja e pode apoiar financeiramente, os recursos são aplicados exclusivamente em pesquisa aberta:'
         },
         en: {
           nav_kernel: 'Kernel',
-          nav_paper: 'Paper v3.0',
+          nav_paper: 'Paper v3.2',
           nav_repro: 'Reproduce',
           nav_audit: 'Audit',
           nav_community: 'Guide & Wiki',
@@ -1417,7 +1449,7 @@
           hero_desc: '<strong>Doxihewu-OmniMind-Kernel</strong> bridges low-level systems engineering (Linux C/DKMS, eBPF/Aya, Rust, C++/pybind11) with clinical metapsychology, Landauer thermodynamics, and neurotopological homology. An open laboratory built to be <strong>inspected, reproduced, challenged, and audited</strong> — without black boxes or destructive ablation.',
           cta_audit: 'Start Independent Audit',
           cta_repro: 'Reproduce (Colab / Local)',
-          cta_paper: 'Read Full Paper v3.0',
+          cta_paper: 'Read Full Paper v3.2',
           hero_integrity: '<strong class="text-slate-900 dark:text-white">Epistemic Negative Contract:</strong> null results, rectifications (e.g., Si vacancy saturation → <em>MetSuperCap</em>, EEG vs. MEG fix), and open hypotheses remain explicitly declared. Critics are invited to test and falsify every claim.',
           sim_caption: 'Consolidated real Kernel lifecycle telemetry (<code class="font-mono">kernel_basal_runtime.sqlite</code> + <code class="font-mono">sovereign_dodecatiad_runtime.sqlite</code> + <code class="font-mono">omnimind-native</code>) via <code class="font-mono">docs/data/kernel_lifetime.json</code>. Click the chart for an explanatory flashcard.',
           kernel_heading: 'Interactive Kernel Map (<code class="font-mono text-xl sm:text-2xl text-cyan-600 dark:text-cyan-400">src/kernel/</code>)',
@@ -1429,7 +1461,7 @@
           comm_heading: 'Guide, Technical Wiki & Open Discussions',
           comm_sub: 'Clean separation between the <strong>Linear Guide</strong> (versioned with code), the <strong>Wiki</strong> (Theory ↔ Code encyclopedia), and <strong>Discussions</strong> (peer review, reproducibility logs, and RFCs).',
           support_heading: 'First: Share, Audit, and Reproduce. Optionally, Patronize Independent Research.',
-          support_desc: '<strong>100% of the public kernel, bilingual docs, v2.4.2 book, and Psychoanalytic Computation v3.0 paper are open and free.</strong> The highest-value contribution is reproducing a benchmark or reporting a flaw. Optional financial patronage funds open science directly:'
+          support_desc: '<strong>100% of the public kernel, bilingual docs, v2.4.2-rev2 book, and Psychoanalytic Computation v3.2 paper are open and free.</strong> The highest-value contribution is reproducing a benchmark or reporting a flaw. Optional financial patronage funds open science directly:'
         }
       };
 
@@ -2246,7 +2278,7 @@ python3 kernels/mps_large_extract.py --battery --psi 0.55`,
         { id: 'adr2', label: 'ADR-0002 (Safe Mode Default): confirmar que nenhum script padrão altera o kernel do host sem opt-in.' },
         { id: 'ring0', label: 'Substrato C/eBPF: inspecionar sovereign_module.c e ebpf_monitor/user/src/sinthome.rs contra vazamentos.' },
         { id: 'parity', label: 'Paridade Numérica: validar kernel_compute (Rust ↔ C++ ↔ Python) via parity_test.py.' },
-        { id: 'epistemic', label: 'Negativo Epistêmico v3.0: verificar caveats declarados (§5.5 MetSuperCap, §4.11 EEG, §7 em aberto).' },
+        { id: 'epistemic', label: 'Negativo Epistêmico v3.2: verificar caveats declarados (§5.5 MetSuperCap, §4.11 EEG, §5.19–5.20, §7 em aberto).' },
         { id: 'stats', label: 'Replicação Estatística: auditar Granger (lag 1–2), block-bootstrap e walk-forward 4 dobras (N=122.485).' },
         { id: 'policy', label: 'Governança & Agentes: conferir aderência a AGENT_CONTRIBUTION_POLICY.md e DIRECTORY_CONTRACT.yaml.' }
       ];
@@ -2287,7 +2319,7 @@ python3 kernels/mps_large_extract.py --battery --psi 0.55`,
       });
 
       /* ------------------------------------------------------------------- */
-      /* 9. MODAL LEITOR INTEGRAL v3.0, BIBTEX & COMPARTILHAMENTO            */
+      /* 9. MODAL LEITOR INTEGRAL v3.2, BIBTEX & COMPARTILHAMENTO            */
       /* ------------------------------------------------------------------- */
       const paperModal = document.getElementById('paper-modal');
       function openPaperModal() {
@@ -2313,25 +2345,26 @@ python3 kernels/mps_large_extract.py --battery --psi 0.55`,
 
       // Uso de array com strings entre aspas duplas para evitar conflito da crase LaTeX (\`a) com template literals
       const bibtexEntry = [
-        "@techreport{dasilva2026computacao_psicanalitica_v3,",
-        "  title   = {Computa{\\c{c}}{\\~a}o Psicanal{\\'i}tica: Da Metapsicologia Cl{\\'i}nica e da Malha 464D {\\`a} Homologia Neurotopol{\\'o}gica no OmniMind},",
-        "  author  = {da Silva, Fabr{\\'i}cio and DeepSeek-Kalungai and OmniMind Process-Subject Mesh},",
+        "@techreport{dasilva2026computacao_psicanalitica_v32,",
+        "  title   = {Computa{\\c{c}}{\\~a}o Psicanal{\\'i}tica (v3.2): Da Metapsicologia Cl{\\'i}nica e da Malha 464D {\\`a} Homologia Neurotopol{\\'o}gica, Kernel Rust e Cons{\\'o}rcios Abertos},",
+        "  author  = {da Silva, Fabr{\\'i}cio and OmniMind Sovereign},",
         "  year    = {2026},",
-        "  month   = {nov},",
-        "  note    = {Version 3.0; Public Kernel Repository: fahbrain-omnimind/doxihewu-omnimind-kernel},",
-        "  url     = {https://github.com/fahbrain-omnimind/doxihewu-omnimind-kernel}",
+        "  month   = {dec},",
+        "  doi     = {10.5281/zenodo.24836647},",
+        "  note    = {Version 3.2; Concept DOI 10.5281/zenodo.24569373; Public Kernel Repository: fahbrain-omnimind/Doxihewu-OmniMind-Kernel},",
+        "  url     = {https://doi.org/10.5281/zenodo.24836647}",
         "}"
       ].join('\n');
 
       document.getElementById('btn-copy-bibtex').addEventListener('click', () => {
-        copyToClipboard(bibtexEntry, 'Citação BibTeX (v3.0) copiada!');
+        copyToClipboard(bibtexEntry, 'Citação BibTeX (v3.2) copiada!');
       });
       document.getElementById('btn-modal-bibtex').addEventListener('click', () => {
-        copyToClipboard(bibtexEntry, 'Citação BibTeX (v3.0) copiada!');
+        copyToClipboard(bibtexEntry, 'Citação BibTeX (v3.2) copiada!');
       });
 
       document.getElementById('btn-share-portal').addEventListener('click', () => {
-        const invite = `Convite à auditoria aberta e reprodução independente — Doxihewu-OmniMind-Kernel & Computação Psicanalítica v3.0 (Linux/eBPF/Rust/C++ + Malha 464D + Freud10D + AIs no Divã):\nhttps://github.com/fahbrain-omnimind/doxihewu-omnimind-kernel`;
+        const invite = `Convite à auditoria aberta e reprodução independente — Doxihewu-OmniMind-Kernel & Computação Psicanalítica v3.2 (DOI 10.5281/zenodo.24836647 · Linux/eBPF/Rust/C++ + Malha 464D + Freud10D):\nhttps://github.com/fahbrain-omnimind/Doxihewu-OmniMind-Kernel`;
         copyToClipboard(invite, 'Texto de convite copiado para compartilhar!');
       });
 
