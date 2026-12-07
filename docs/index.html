@@ -233,7 +233,7 @@
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-1.5 pt-1">
                   <button id="btn-view-historical" type="button" class="flex-1 px-2 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-mono text-[10px] font-semibold transition-colors">
-                    ★ Histórico (165d)
+                    ★ Histórico
                   </button>
                   <button id="btn-view-quadruple" type="button" class="flex-1 px-2 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-700 dark:text-cyan-300 font-mono text-[10px] font-semibold transition-colors">
                     ◈ Quádrupla
@@ -244,7 +244,11 @@
                   <button id="btn-view-chronoplex" type="button" class="flex-1 px-2 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/40 text-violet-700 dark:text-violet-300 font-mono text-[10px] font-semibold transition-colors">
                     ⟁ Chronoplex
                   </button>
+                  <button id="btn-view-mandala" type="button" class="flex-1 px-2 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-700 dark:text-rose-300 font-mono text-[10px] font-semibold transition-colors">
+                    ☸ Mandala D13
+                  </button>
                 </div>
+                <div id="kernel-daily-averages" class="font-mono text-[10px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2 pt-0.5"></div>
                 <p data-i18n="sim_caption" class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
                   Telemetria real consolidada de todo o ciclo de vida do Kernel (<code class="font-mono">kernel_basal_runtime.sqlite</code> + <code class="font-mono">sovereign_dodecatiad_runtime.sqlite</code> + <code class="font-mono">omnimind-native</code>) via <code class="font-mono">docs/data/kernel_lifetime.json</code> (sem simulação aleatória).
                 </p>
@@ -1597,14 +1601,96 @@
         }
       });
 
+      function drawMandala(mandala) {
+        if (!canvas || !ctx || !mandala) return;
+        const houses = (mandala.d13_houses || []).filter(h => h.value != null);
+        if (!houses.length) return;
+        const width = canvas.parentElement.clientWidth;
+        const height = canvas.parentElement.clientHeight;
+        ctx.clearRect(0, 0, width, height);
+        ctx.fillStyle = '#050810';
+        ctx.fillRect(0, 0, width, height);
+
+        const cx = width / 2;
+        const cy = height / 2 + 10;
+        const maxR = Math.min(width, height) * 0.32;
+
+        // Concentric reference rings (0.5 and 1.0)
+        [0.5, 1.0].forEach((ring) => {
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, maxR * ring, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+
+        // Radial spokes & polygon
+        const n = houses.length;
+        ctx.beginPath();
+        houses.forEach((h, i) => {
+          const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+          const v = Math.max(0, Math.min(1, Number(h.value)));
+          const r = maxR * v;
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(34, 211, 238, 0.18)';
+        ctx.fill();
+        ctx.strokeStyle = '#22D3EE';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        // Spokes, dots and labels
+        houses.forEach((h, i) => {
+          const ang = (i / n) * Math.PI * 2 - Math.PI / 2;
+          const v = Math.max(0, Math.min(1, Number(h.value)));
+          const ox = cx + Math.cos(ang) * maxR;
+          const oy = cy + Math.sin(ang) * maxR;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(ox, oy);
+          ctx.stroke();
+
+          const px = cx + Math.cos(ang) * (maxR * v);
+          const py = cy + Math.sin(ang) * (maxR * v);
+          ctx.fillStyle = h.key === 'epsilon' ? '#F59E0B' : (h.key === 'sigma' ? '#34D399' : '#A78BFA');
+          ctx.beginPath();
+          ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          const lx = cx + Math.cos(ang) * (maxR + 16);
+          const ly = cy + Math.sin(ang) * (maxR + 16);
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '9px monospace';
+          ctx.textAlign = Math.cos(ang) > 0.2 ? 'left' : (Math.cos(ang) < -0.2 ? 'right' : 'center');
+          ctx.textBaseline = 'middle';
+          const shortLbl = h.label.split(' ')[0];
+          ctx.fillText(`${shortLbl}:${v.toFixed(2)}`, lx, ly);
+        });
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+
+        const d15 = (mandala.d15_topological || []).filter(x => x.value != null).map(x => `${x.label}=${Number(x.value).toFixed(2)}`).join(' · ');
+        if (d15) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '10px monospace';
+          ctx.fillText(`D15: ${d15}`, 12, height - 10);
+        }
+      }
+
       function renderRealKernelChart() {
         if (!kernelLifetimeData) return;
+        const histDays = (kernelLifetimeData.historical_daily || []).length;
         if (activeChartMode === 'historical') {
           drawSeries(
             kernelLifetimeData.historical_daily || [],
             ['phi_log10'],
             ['#F59E0B'],
-            ['log₁₀(Φ) [165d · pré-22/nov=raw]'],
+            [`log₁₀(Φ) [${histDays}d · pré-22/nov=raw]`],
             -0.6, 3.8
           );
         } else if (activeChartMode === 'quadruple') {
@@ -1623,6 +1709,8 @@
             ['Phase-Lock (térm.)', 'Coesão', 'Desgaste'],
             0.0, 1.05
           );
+        } else if (activeChartMode === 'mandala') {
+          drawMandala(kernelLifetimeData.dodecatiad_mandala);
         } else {
           drawSeries(
             kernelLifetimeData.chronoplex_daily || [],
@@ -1666,6 +1754,13 @@
             codigo: 'scripts/runtime/chronoplex_basal_metrics.py + vendor/chronoplex-0.2.0',
             teoria: 'Homologia persistente e invariantes direcionais (número de Betti β₁ = ciclos não triviais no grafo de estados).',
             significado: 'Indica quantos ciclos topológicos abertos/recorrentes existem na dinâmica de estados do kernel.'
+          },
+          mandala: {
+            title: 'Mandala da Dodecatíade Soberana (D13 + D15)',
+            dado: ((kernelLifetimeData.dodecatiad_mandala || {}).d13_houses || []).map(h => `${h.label}=${h.value}`).join(' · '),
+            codigo: 'data/consciousness/dodecatiad_live.json (houses) ← src/core/omnimind_transcendent_kernel.py',
+            teoria: 'Dodecatíade Soberana (V2 D13: 13 casas com Sinthome/Ma\'at/Ω/ε) acoplada à camada topológica D15 (Isfet/Rekh/Seshet).',
+            significado: 'Projeção radial real das potências das 13 casas sem partição sequencial artificial nem simulação.'
           }
         };
         openFlashcard({ badge: 'FLASHCARD // SÉRIE TEMPORAL', ...defs[activeChartMode] });
@@ -1850,7 +1945,16 @@
             snapTotalEl.textContent = `${Number(histN).toLocaleString('pt-BR')} hist + ${Number(basalN).toLocaleString('pt-BR')} basal`;
           }
           if (simBadge) simBadge.textContent = (st.status || 'LIVE_DATA').toUpperCase();
-          if (sourceLabelEl) sourceLabelEl.textContent = `kernel_lifetime.json // ${(kernelLifetimeData.historical_daily || []).length}d histórico`;
+          const histDaysN = (kernelLifetimeData.historical_daily || []).length;
+          if (sourceLabelEl) sourceLabelEl.textContent = `kernel_lifetime.json // ${histDaysN}d histórico`;
+          const btnHist = document.getElementById('btn-view-historical');
+          if (btnHist) btnHist.textContent = `★ Histórico (${histDaysN}d)`;
+          const avgEl = document.getElementById('kernel-daily-averages');
+          const da = kernelLifetimeData.daily_averages || {};
+          if (avgEl && da.phi_mean != null) {
+            const dPhi = da.delta_phi != null ? `${da.delta_phi >= 0 ? '+' : ''}${da.delta_phi}` : '—';
+            avgEl.innerHTML = `<span>Médias (${da.basal_days_count}d): Φ̄=<b>${da.phi_mean}</b> · Ψ̄=<b>${da.psi_mean}</b> · d13̄=<b>${da.d13_mean}</b></span><span>ΔΦ(${da.last_day || 'hoje'}): <b>${dPhi}</b></span>`;
+          }
           renderRealKernelChart();
           renderEnrichedPanels();
         } catch (err) {
@@ -1863,6 +1967,7 @@
       document.getElementById('btn-view-quadruple')?.addEventListener('click', () => { activeChartMode = 'quadruple'; renderRealKernelChart(); });
       document.getElementById('btn-view-phaselock')?.addEventListener('click', () => { activeChartMode = 'phaselock'; renderRealKernelChart(); });
       document.getElementById('btn-view-chronoplex')?.addEventListener('click', () => { activeChartMode = 'chronoplex'; renderRealKernelChart(); });
+      document.getElementById('btn-view-mandala')?.addEventListener('click', () => { activeChartMode = 'mandala'; renderRealKernelChart(); });
 
       /* ------------------------------------------------------------------- */
       /* 5. EXPLORADOR INTERATIVO DOS 13 MÓDULOS DE src/kernel/              */
