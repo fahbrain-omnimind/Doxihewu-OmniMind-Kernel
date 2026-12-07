@@ -24,11 +24,16 @@
 //!     return support
 //! ```
 
+use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 
 #[inline(always)]
 fn clip01(x: f64) -> f64 {
-    x.clamp(0.0, 1.0)
+    if x.is_finite() {
+        x.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
 }
 
 /// Estima piso operacional de σ.
@@ -55,12 +60,19 @@ pub fn compute_sigma_operational_support(
     betti_0: f64,
     continuity_depth: f64,
     last_sigma: f64,
-) -> f64 {
+) -> PyResult<f64> {
+    if !phi_raw_nats.is_finite() || !phi_iit_normalized.is_finite() || !phi_trans_support.is_finite() {
+        return Err(PyValueError::new_err("NaN/Inf em entrada de Phi para compute_sigma_operational_support"));
+    }
     let continuity_depth_clamped = clip01(continuity_depth);
     // FIX ESCALA (2026-08-28): divisor era 6.0, deve ser 100.0 para match Python.
     // Python (integration_loop.py): np.clip(math.log10(max(phi_raw_nats, 1.0)) / 100.0, 0.0, 1.0)
     // Com 6.0: phi_raw_nats=1e6 → 1.0 (clipado); com 100.0: → 0.06 (correto)
-    let phi_silicon_support = clip01(phi_raw_nats.max(1.0).log10() / 100.0);
+    let phi_silicon_support = if phi_raw_nats.is_finite() && phi_raw_nats > 0.0 {
+        clip01(phi_raw_nats.max(1.0).log10() / 100.0)
+    } else {
+        0.0
+    };
     let multiplicity_inverse = clip01(1.0 / betti_0.max(1.0));
     let last_sigma_clamped = clip01(last_sigma);
     let sigma_topology_clamped = clip01(sigma_topology_proxy);
@@ -82,9 +94,9 @@ pub fn compute_sigma_operational_support(
         && topology_omega <= 0.10
         && multiplicity_inverse < 0.34
     {
-        support.min(0.28)
+        Ok(support.min(0.28))
     } else {
-        support
+        Ok(support)
     }
 }
 
@@ -94,7 +106,7 @@ mod tests {
 
     #[test]
     fn test_zeros() {
-        let result = compute_sigma_operational_support(0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0);
+        let result = compute_sigma_operational_support(0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0).unwrap();
         // multiplicity_inverse = 1.0 (passa do gate de 0.34, não penaliza)
         // support = 0.10 (multiplicity_inverse * 0.10)
         assert!((result - 0.10).abs() < 1e-9);
@@ -103,7 +115,13 @@ mod tests {
     #[test]
     fn test_topology_zero_penalty() {
         // sigma_topology=0.0, topology_omega=0.0, betti_0=10 → multiplicity_inverse=0.1 < 0.34 → penalty
-        let result = compute_sigma_operational_support(1e6, 1.0, 1.0, 0.0, 0.0, 10.0, 1.0, 1.0);
+        let result = compute_sigma_operational_support(1e6, 1.0, 1.0, 0.0, 0.0, 10.0, 1.0, 1.0).unwrap();
         assert!(result <= 0.28 + 1e-9);
+    }
+
+    #[test]
+    fn test_nan_phi_rejected() {
+        assert!((clip01(f64::NAN) - 0.0).abs() < 1e-12);
+        assert!(compute_sigma_operational_support(f64::NAN, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0).is_err());
     }
 }

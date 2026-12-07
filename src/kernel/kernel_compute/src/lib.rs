@@ -79,13 +79,16 @@ fn omnimind_kernel_compute(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(phi_constants::denormalize_phi, m)?)?;
     m.add_function(wrap_pyfunction!(phi_constants::calculate_psi_gaussian, m)?)?;
 
-    // neutrosophic (F2: 6 funções hot-path)
+    // neutrosophic (9 funções hot-path + filtração/admissibilidade)
     m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_construct_quadruple, m)?)?;
     m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_apply_neo_transformation, m)?)?;
     m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_quadruple_topsis, m)?)?;
     m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_calculate_availability, m)?)?;
     m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_sarannya_entropy, m)?)?;
     m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_phi_hnos, m)?)?;
+    m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_three_region_encode, m)?)?;
+    m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_edge_admissible, m)?)?;
+    m.add_function(wrap_pyfunction!(neutrosophic::neutrosophic_filtration_nested_ok, m)?)?;
 
     // scoring (F7: writer snapshot scoring)
     m.add_function(wrap_pyfunction!(scoring::score_live_writer_snapshot, m)?)?;

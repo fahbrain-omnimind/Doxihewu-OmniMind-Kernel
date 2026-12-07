@@ -186,14 +186,62 @@ pub fn neutrosophic_sarannya_entropy(t: f64, i: f64, f: f64) -> f64 {
 ///
 /// Se indeterminacy > 0.5: factor = (indeterminacy * 100)^1.5
 /// Senão: factor = 1 + indeterminacy
+/// Neutrosophic Phi-HNOS scaling with C^1 cubic Hermite blend across (0.45, 0.55)
+/// so indeterminacy = 0.5 introduces no step discontinuity while preserving <=0.45 and >=0.55.
 #[pyfunction]
 pub fn neutrosophic_phi_hnos(base_phi: f64, indeterminacy: f64) -> f64 {
-    if indeterminacy > 0.5 {
-        let factor = (indeterminacy * 100.0).powf(1.5);
-        base_phi * factor
+    let ind = indeterminacy.max(0.0);
+    let lo = base_phi * (1.0 + ind);
+    let hi = base_phi * (ind * 100.0).powf(1.5);
+    if ind <= 0.45 {
+        lo
+    } else if ind >= 0.55 {
+        hi
     } else {
-        base_phi * (1.0 + indeterminacy)
+        let t = (ind - 0.45) / 0.10;
+        let s = t * t * (3.0 - 2.0 * t);
+        lo * (1.0 - s) + hi * s
     }
+}
+
+/// Codifica escalar `x` em tripla neutrosófica (T, I, F) ∈ [0,1]³ via três regiões
+/// em torno de `ref_val` com meia-largura `half_width`.
+#[pyfunction]
+pub fn neutrosophic_three_region_encode(x: f64, ref_val: f64, half_width: f64) -> (f64, f64, f64) {
+    let h = half_width.abs().max(1e-12);
+    let d = (x - ref_val).abs() / h;
+    let t = clip01(1.0 - d);
+    let i = clip01(1.0 - (2.0 * t - 1.0).abs());
+    let f = clip01(d - 0.5);
+    (t, i, f)
+}
+
+/// Testa admissibilidade de aresta em grafo neutrosófico: T ≥ min_t, I ≤ max_i, F ≤ max_f.
+#[pyfunction]
+pub fn neutrosophic_edge_admissible(
+    t: f64,
+    i: f64,
+    f: f64,
+    min_t: f64,
+    max_i: f64,
+    max_f: f64,
+) -> bool {
+    t >= min_t && i <= max_i && f <= max_f
+}
+
+/// Verifica monotonicidade de filtração aninhada (relaxamento de limiares: T não-decrescente,
+/// I e F não-crescentes dentro de tolerância numérica).
+#[pyfunction]
+pub fn neutrosophic_filtration_nested_ok(
+    t_prev: f64,
+    i_prev: f64,
+    f_prev: f64,
+    t_next: f64,
+    i_next: f64,
+    f_next: f64,
+) -> bool {
+    const EPS: f64 = 1e-12;
+    t_next + EPS >= t_prev && i_next <= i_prev + EPS && f_next <= f_prev + EPS
 }
 
 #[cfg(test)]
@@ -242,5 +290,30 @@ mod tests {
         let result = neutrosophic_phi_hnos(100.0, 0.6);
         let expected = 100.0 * (60.0f64).powf(1.5);
         assert!((result - expected).abs() < 1e-10);
+    }
+
+    #[test]
+    fn test_phi_hnos_smooth_transition_across_050() {
+        let base = 10.0;
+        let below = neutrosophic_phi_hnos(base, 0.5 - 1e-7);
+        let at_mid = neutrosophic_phi_hnos(base, 0.5);
+        let above = neutrosophic_phi_hnos(base, 0.5 + 1e-7);
+        assert!((below - at_mid).abs() / at_mid.max(1.0) < 1e-4);
+        assert!((above - at_mid).abs() / at_mid.max(1.0) < 1e-4);
+        assert!(below < at_mid && at_mid < above);
+        // Outside (0.45, 0.55), exact legacy branches preserved
+        assert!((neutrosophic_phi_hnos(base, 0.3) - 13.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn test_three_region_encode_and_admissibility() {
+        let (t0, i0, f0) = neutrosophic_three_region_encode(1.0, 1.0, 2.0);
+        assert!((t0 - 1.0).abs() < 1e-12 && i0.abs() < 1e-12 && f0.abs() < 1e-12);
+        let (tm, im, fm) = neutrosophic_three_region_encode(2.0, 1.0, 2.0);
+        assert!((tm - 0.5).abs() < 1e-12 && (im - 1.0).abs() < 1e-12 && fm.abs() < 1e-12);
+        assert!(neutrosophic_edge_admissible(0.8, 0.2, 0.1, 0.5, 0.5, 0.3));
+        assert!(!neutrosophic_edge_admissible(0.4, 0.2, 0.1, 0.5, 0.5, 0.3));
+        assert!(neutrosophic_filtration_nested_ok(0.5, 0.4, 0.3, 0.7, 0.3, 0.2));
+        assert!(!neutrosophic_filtration_nested_ok(0.7, 0.3, 0.2, 0.5, 0.4, 0.3));
     }
 }
