@@ -35,7 +35,9 @@ fn enforce_ata(path: &str) -> PyResult<()> {
         .map_err(|e| PyErr::new::<pyo3::exceptions::PyIOError, _>(e.to_string()))?;
     
     let mut perms = metadata.permissions();
-    perms.set_mode(0o444); // Read-only for all (owner, group, others)
+    // Strip write bits without expanding read permissions to group/others
+    let read_only_mode = perms.mode() & !0o222;
+    perms.set_mode(read_only_mode);
     
     fs::set_permissions(path, perms)
         .map_err(|e| PyErr::new::<pyo3::exceptions::PyIOError, _>(
