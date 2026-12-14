@@ -102,13 +102,11 @@ If you use, reference, or build upon this work, cite the book and this repositor
 
 ## License
 
-- **Framework code and documentation**: Apache-2.0
-  (Attribution — NonCommercial — NoDerivatives 4.0 International)
-- **Linux kernel module (`sovereign_module.c`)**: GPL-2.0
-  (required by the Linux kernel module ABI)
-- **eBPF programs**: GPL-2.0 (required by eBPF/kernel tracepoint ABI)
-
-See `LICENSE` in the original repository for full text.
+- **Framework code and auxiliary packages**: **`Apache-2.0`** ([`LICENSE`](LICENSE)) — permits commercial use, distribution, modification, reanalysis, and republication with attribution and patent protection.
+- **Book and scientific prose (`docs/zenodo_packs/`)**: **`CC-BY-NC-SA-4.0`** (*Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International*) — auditability, reproduction, translation, and scientific adaptations are permitted with attribution, non-commercial use, and sharing under the same license.
+- **Linux kernel module (`sovereign_module.c`)**: **`GPL-2.0`** (required by the Linux kernel module ABI).
+- **eBPF programs**: **`GPL-2.0`** (required by the eBPF/kernel tracepoint ABI).
+- **Ethical & responsible-use commitment**: all prior ethical, non-military (*anti-war / non-weaponization*), and safety recommendations remain in force as project governance principles.
 
 ## Contents
 
