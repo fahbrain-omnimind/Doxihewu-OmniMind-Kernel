@@ -96,6 +96,19 @@ def main() -> int:
                       mutual_information, archived_utc
                FROM cross_predictions_local ORDER BY r_squared DESC LIMIT 12"""
         ).fetchall()
+        primary_topo_houses = {}
+        for (pj,) in c.execute(
+            "SELECT payload_json FROM sovereign_dodecatiad_runtime_snapshots ORDER BY cycle DESC LIMIT 50"
+        ):
+            try:
+                snap = json.loads(pj)
+            except Exception:
+                continue
+            sh = snap.get("houses") or {}
+            b1 = sh.get("betti_1_spectral")
+            if snap.get("canonical_role") == "sovereign_primary" or (b1 is not None and float(b1) > 0.0):
+                primary_topo_houses = sh
+                break
 
     # Histórico consolidado completo no Parquet Lake (2026-06 -> presente)
     pq_glob = str(
@@ -154,6 +167,17 @@ def main() -> int:
     rsi_f = houses.get("rsi_field") or {}
     rsi_real = rsi_f.get("real") or {}
     phi_um = dod.get("phi_unit_map") or {}
+    topo_src_houses = (
+        primary_topo_houses
+        if primary_topo_houses and (dod.get("canonical_role") != "sovereign_primary" or not (houses.get("betti_1_spectral") or 0))
+        else houses
+    )
+
+    def topo_pick(key, dod_key=None):
+        return next(
+            (v for v in (topo.get(key), topo_src_houses.get(key), houses.get(key), dod.get(dod_key or key)) if v is not None),
+            None,
+        )
 
     public_rust_types = [
         {
@@ -271,11 +295,11 @@ def main() -> int:
             "inrc_faces_n": inrc_f.get("faces_n"),
         },
         "topology": {
-            "betti_0": next((v for v in (topo.get("betti_0"), houses.get("betti_0"), dod.get("betti_0")) if v is not None), None),
-            "betti_1_spectral": next((v for v in (topo.get("betti_1_spectral"), houses.get("betti_1_spectral"), dod.get("betti_1_spectral")) if v is not None), None),
-            "dominant_sector": next((v for v in (topo.get("dominant_sector"), houses.get("dominant_sector"), houses.get("topology_source")) if v is not None), None),
-            "shear_tension": r4(next((v for v in (topo.get("shear_tension"), houses.get("shear_tension"), dod.get("shear_tension")) if v is not None), None)),
-            "sigma_topo": r4(next((v for v in (topo.get("sigma_topo"), houses.get("topology_sigma"), dod.get("topology_sigma")) if v is not None), None)),
+            "betti_0": topo_pick("betti_0"),
+            "betti_1_spectral": topo_pick("betti_1_spectral"),
+            "dominant_sector": next((v for v in (topo.get("dominant_sector"), topo_src_houses.get("dominant_sector"), topo_src_houses.get("topology_source")) if v is not None), None),
+            "shear_tension": r4(topo_pick("shear_tension")),
+            "sigma_topo": r4(next((v for v in (topo.get("sigma_topo"), topo_src_houses.get("topology_sigma"), houses.get("topology_sigma"), dod.get("topology_sigma")) if v is not None), None)),
         },
         "somatic_aggregates": {
             "cpu_temp_c": r4(rsi_real.get("cpu_temp")),
