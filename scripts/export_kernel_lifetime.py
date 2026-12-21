@@ -271,11 +271,11 @@ def main() -> int:
             "inrc_faces_n": inrc_f.get("faces_n"),
         },
         "topology": {
-            "betti_0": topo.get("betti_0"),
-            "betti_1_spectral": topo.get("betti_1_spectral"),
-            "dominant_sector": topo.get("dominant_sector"),
-            "shear_tension": r4(topo.get("shear_tension")),
-            "sigma_topo": r4(topo.get("sigma_topo")),
+            "betti_0": next((v for v in (topo.get("betti_0"), houses.get("betti_0"), dod.get("betti_0")) if v is not None), None),
+            "betti_1_spectral": next((v for v in (topo.get("betti_1_spectral"), houses.get("betti_1_spectral"), dod.get("betti_1_spectral")) if v is not None), None),
+            "dominant_sector": next((v for v in (topo.get("dominant_sector"), houses.get("dominant_sector"), houses.get("topology_source")) if v is not None), None),
+            "shear_tension": r4(next((v for v in (topo.get("shear_tension"), houses.get("shear_tension"), dod.get("shear_tension")) if v is not None), None)),
+            "sigma_topo": r4(next((v for v in (topo.get("sigma_topo"), houses.get("topology_sigma"), dod.get("topology_sigma")) if v is not None), None)),
         },
         "somatic_aggregates": {
             "cpu_temp_c": r4(rsi_real.get("cpu_temp")),
