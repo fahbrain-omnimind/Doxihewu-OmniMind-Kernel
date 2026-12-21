@@ -276,7 +276,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     nutrient_file, attempt, e
                 );
                 last_err = Some(e);
-                std::thread::sleep(Duration::from_millis(100 * attempt));
+                tokio::time::sleep(Duration::from_millis(100 * attempt)).await;
             }
         }
     }
