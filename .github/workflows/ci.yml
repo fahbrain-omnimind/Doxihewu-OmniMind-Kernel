@@ -31,7 +31,12 @@ jobs:
       - name: Run cargo test (${{ matrix.crate }})
         env:
           PYO3_USE_ABI3_FORWARD_COMPATIBILITY: "1"
-        run: cargo test --manifest-path "src/kernel/${{ matrix.crate }}/Cargo.toml"
+        run: |
+          if [ "${{ matrix.crate }}" = "metrics" ]; then
+            cargo test --manifest-path "src/kernel/${{ matrix.crate }}/Cargo.toml" --no-default-features
+          else
+            cargo test --manifest-path "src/kernel/${{ matrix.crate }}/Cargo.toml"
+          fi
 
   sovereign-daemon-check:
     runs-on: ubuntu-latest
