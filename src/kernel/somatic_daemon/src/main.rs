@@ -40,7 +40,10 @@ fn age_seconds_from_iso(iso_str: &str) -> Option<f64> {
     if iso_str.trim().is_empty() {
         return None;
     }
-    let clean = iso_str.replace("Z", "+00:00");
+    let clean = match iso_str.strip_suffix('Z') {
+        Some(prefix) => format!("{}+00:00", prefix),
+        None => iso_str.to_string(),
+    };
     if let Ok(dt) = chrono::DateTime::parse_from_rfc3339(&clean) {
         let now = chrono::Utc::now();
         let secs = (now.timestamp_millis() - dt.with_timezone(&chrono::Utc).timestamp_millis()) as f64 / 1000.0;
@@ -174,7 +177,9 @@ fn read_rapl_energy() -> Value {
             });
 
         if let Some(content) = content {
-            let energy_uj: i64 = content.trim().parse().unwrap_or(0);
+            let Ok(energy_uj) = content.trim().parse::<i64>() else {
+                continue;
+            };
             let domain_name = if path.contains(":0:0") {
                 "core"
             } else if path.contains(":0:1") {
@@ -346,10 +351,16 @@ fn write_host_sensors_snapshot(
     if let Some(parent) = cfg.host_sensors_json.parent() {
         let _ = fs::create_dir_all(parent);
     }
-    let tmp_path = cfg.host_sensors_json.with_extension("json.tmp");
-    if fs::write(&tmp_path, payload.to_string()).is_ok() {
-        let _ = fs::rename(&tmp_path, &cfg.host_sensors_json);
-    }
+    let _ = write_atomic(&cfg.host_sensors_json, payload.to_string().as_bytes());
+}
+
+fn write_atomic(path: &Path, content: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let tmp_path = path.with_extension(format!("tmp.{}", process::id()));
+    let mut f = fs::File::create(&tmp_path)?;
+    f.write_all(content)?;
+    f.sync_all()?;
+    fs::rename(&tmp_path, path)
 }
 
 fn read_cpu_temp() -> f64 {
@@ -363,10 +374,11 @@ fn read_cpu_temp() -> f64 {
             if name_str.starts_with("thermal_zone") {
                 let temp_path = path.join("temp");
                 if let Ok(content) = fs::read_to_string(&temp_path) {
-                    let temp_mc: f64 = content.trim().parse().unwrap_or(0.0);
-                    let temp_c = temp_mc / 1000.0;
-                    if temp_c > max_temp {
-                        max_temp = temp_c;
+                    if let Ok(temp_mc) = content.trim().parse::<f64>() {
+                        let temp_c = temp_mc / 1000.0;
+                        if temp_c.is_finite() && temp_c > max_temp {
+                            max_temp = temp_c;
+                        }
                     }
                 }
             }
@@ -394,8 +406,12 @@ fn read_cpu_usage_pct() -> f64 {
         let system: u64 = parts[3].parse().ok()?;
         let idle: u64 = parts[4].parse().ok()?;
         let iowait: u64 = if parts.len() > 5 { parts[5].parse().unwrap_or(0) } else { 0 };
-        let total = user + nice + system + idle + iowait;
-        let busy = user + nice + system;
+        let total = user
+            .saturating_add(nice)
+            .saturating_add(system)
+            .saturating_add(idle)
+            .saturating_add(iowait);
+        let busy = user.saturating_add(nice).saturating_add(system);
         Some((busy, total))
     }
     let (busy1, total1) = match read_proc_stat() {
@@ -407,8 +423,8 @@ fn read_cpu_usage_pct() -> f64 {
         Some(v) => v,
         None => return 0.0,
     };
-    let total_delta = (total2 as f64) - (total1 as f64);
-    let busy_delta = (busy2 as f64) - (busy1 as f64);
+    let total_delta = total2.saturating_sub(total1) as f64;
+    let busy_delta = busy2.saturating_sub(busy1) as f64;
     if total_delta > 0.0 {
         (busy_delta / total_delta * 100.0).clamp(0.0, 100.0)
     } else {
@@ -553,6 +569,7 @@ fn record_snapshot(cfg: &Config, cycle: i64, metrics: &SomaticMetrics) -> Result
     }
     let conn = Connection::open(&cfg.db_path)
         .map_err(|e| format!("SQLite open: {}", e))?;
+    let _ = conn.busy_timeout(Duration::from_secs(5));
     ensure_schema(&conn);
 
     let snap_uid = gen_uuid();
@@ -679,7 +696,7 @@ fn write_shadow_state(cfg: &Config, status: &str, cycle: i64, metrics: &SomaticM
         if let Some(parent) = cfg.shadow_state_file.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        let _ = fs::write(&cfg.shadow_state_file, json_str + "\n");
+        let _ = write_atomic(&cfg.shadow_state_file, format!("{}\n", json_str).as_bytes());
     }
 }
 
@@ -687,7 +704,10 @@ fn write_shadow_state(cfg: &Config, status: &str, cycle: i64, metrics: &SomaticM
 
 fn build_shadow_payload(cfg: &Config) -> Value {
     let conn = match Connection::open(&cfg.db_path) {
-        Ok(c) => c,
+        Ok(c) => {
+            let _ = c.busy_timeout(Duration::from_secs(5));
+            c
+        }
         Err(_) => return json!({"status": "error", "message": "SQLite open failed"}),
     };
 
@@ -875,7 +895,7 @@ fn build_window_summary(conn: &Connection, minutes: i64) -> Value {
                 energy_pct, mem_available_gb, swap_used_ratio,
                 root_used_pct, home_used_pct, var_used_pct, oracle_overall_level
          FROM somatic_snapshots
-         WHERE timestamp_utc >= datetime('now', '-{} minutes')
+         WHERE datetime(timestamp_utc) >= datetime('now', '-{} minutes')
          ORDER BY timestamp_utc DESC",
         minutes
     );
@@ -945,14 +965,20 @@ fn build_window_summary(conn: &Connection, minutes: i64) -> Value {
     let homes: Vec<f64> = snapshots.iter().filter_map(|s| s.9).collect();
     let vars: Vec<f64> = snapshots.iter().filter_map(|s| s.10).collect();
 
-    let avg_temp = if !temps.is_empty() { Some(temps.iter().sum::<f64>() / temps.len() as f64) } else { None };
-    let max_temp = temps.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-    let avg_energy = if !energies.is_empty() { Some(energies.iter().sum::<f64>() / energies.len() as f64) } else { None };
-    let min_mem = mems.iter().cloned().fold(f64::INFINITY, f64::min);
-    let max_swap = swaps.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-    let max_root = roots.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-    let max_home = homes.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
-    let max_var = vars.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+    let opt_avg = |vals: &[f64]| -> Option<f64> {
+        let f: Vec<f64> = vals.iter().copied().filter(|v| v.is_finite()).collect();
+        (!f.is_empty()).then(|| f.iter().sum::<f64>() / f.len() as f64)
+    };
+    let opt_max = |vals: &[f64]| vals.iter().copied().filter(|v| v.is_finite()).reduce(f64::max);
+    let opt_min = |vals: &[f64]| vals.iter().copied().filter(|v| v.is_finite()).reduce(f64::min);
+    let avg_temp = opt_avg(&temps);
+    let max_temp = opt_max(&temps);
+    let avg_energy = opt_avg(&energies);
+    let min_mem = opt_min(&mems);
+    let max_swap = opt_max(&swaps);
+    let max_root = opt_max(&roots);
+    let max_home = opt_max(&homes);
+    let max_var = opt_max(&vars);
 
     // Oracle levels breakdown
     let mut oracle_counts: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
@@ -989,7 +1015,7 @@ fn materialize_shadow_exports(cfg: &Config) {
         if let Some(parent) = cfg.shadow_mesh_json.parent() {
             let _ = fs::create_dir_all(parent);
         }
-        let _ = fs::write(&cfg.shadow_mesh_json, json_str + "\n");
+        let _ = write_atomic(&cfg.shadow_mesh_json, format!("{}\n", json_str).as_bytes());
     }
 
     // Write Markdown (simplified shadow version)
@@ -1016,7 +1042,7 @@ fn materialize_shadow_exports(cfg: &Config) {
     if let Some(parent) = cfg.shadow_mesh_md.parent() {
         let _ = fs::create_dir_all(parent);
     }
-    let _ = fs::write(&cfg.shadow_mesh_md, md);
+    let _ = write_atomic(&cfg.shadow_mesh_md, md.as_bytes());
 }
 
 // ─── WAL Checkpoint (alinhamento 16.3: 2 bancos — sovereign + somatic_mesh) ─
@@ -1033,6 +1059,7 @@ fn wal_checkpoint(cfg: &Config) {
         }
         match Connection::open(bank) {
             Ok(conn) => {
+                let _ = conn.busy_timeout(Duration::from_secs(5));
                 // PRAGMA wal_checkpoint returns a row (busy, log, checkpointed)
                 match conn.query_row::<(i64, i64, i64), _, _>(
                     "PRAGMA wal_checkpoint(TRUNCATE)", [],

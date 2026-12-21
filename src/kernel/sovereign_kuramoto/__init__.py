@@ -14,14 +14,14 @@ The mathematical concepts (Kuramoto, LIF, Hopf) are public domain; the
 extensions (hyper-Kuramoto, INRC field, neutrosophic threshold, psychoanalytic
 coupling) are OmniMind-original.
 
-License: Apache-2.0 (OmniMind Sovereign Federation)
+License: CC-BY-NC-ND-4.0 (OmniMind Sovereign Federation)
 """
 
 from __future__ import annotations
 
 import math
 import logging
-from typing import List, Tuple, Dict, Any
+from typing import List, Tuple, Optional, Dict, Any
 
 import numpy as np
 
@@ -129,17 +129,17 @@ class _PySovereignKuramoto:
 
         # Geometry coupling
         geo_sum = np.zeros(self.n)
-        if self._geo_matrix is not None and abs(self.sigma_geo) > 1e-12:
+        if self._geo_matrix is not None and self.sigma_geo != 0.0:
             geo_sum = self.sigma_geo * np.sum(self._geo_matrix * sin_diff, axis=1)
 
         # Psychoanalytic coupling
         psi_sum = np.zeros(self.n)
-        if self._psi_matrix is not None and abs(self.sigma_psi) > 1e-12:
+        if self._psi_matrix is not None and self.sigma_psi != 0.0:
             psi_sum = self.sigma_psi * np.sum(self._psi_matrix * sin_diff, axis=1)
 
         # Hyper-Kuramoto coupling
         hyper_sum = np.zeros(self.n)
-        if abs(self.k_hyper) > 1e-12 and self._hyperedges:
+        if self.k_hyper != 0.0 and self._hyperedges:
             for idx, (i, j, k) in enumerate(self._hyperedges):
                 w = self._hyper_weights[idx]
                 phase_sum = self.phases[j] + self.phases[k] - 2.0 * self.phases[i]
@@ -147,12 +147,12 @@ class _PySovereignKuramoto:
 
         # INRC field pressure
         inrc_sum = np.zeros(self.n)
-        if abs(self.inrc_field_pressure) > 1e-12:
+        if self.inrc_field_pressure != 0.0:
             inrc_sum = self.inrc_field_pressure * np.cos(self.phases)
 
         # Noise
         noise = np.zeros(self.n)
-        if seed != 0 and abs(self.noise_amp) > 1e-12:
+        if seed != 0 and self.noise_amp != 0.0:
             rng = np.random.default_rng(seed)
             noise = self.noise_amp * rng.standard_normal(self.n)
 
@@ -190,7 +190,7 @@ class _PySovereignKuramoto:
             sum_cos += w * math.cos(ps)
             sum_sin += w * math.sin(ps)
             total_w += w
-        if abs(total_w) <= 1e-12:
+        if total_w == 0.0:
             return 0.0
         return math.sqrt(sum_cos**2 + sum_sin**2) / total_w
 

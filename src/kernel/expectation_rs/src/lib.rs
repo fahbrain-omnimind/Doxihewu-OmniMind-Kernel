@@ -135,6 +135,26 @@ fn predict_with_weights(
     embedding_dim: usize, hidden_dim: usize,
     embedding: Vec<f32>,
 ) -> PyResult<Vec<f32>> {
+    if b1.len() != hidden_dim {
+        return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
+            format!("Expected b1 length {}, got {}", hidden_dim, b1.len()),
+        ));
+    }
+    if b2.len() != hidden_dim {
+        return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
+            format!("Expected b2 length {}, got {}", hidden_dim, b2.len()),
+        ));
+    }
+    if b3.len() != embedding_dim {
+        return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
+            format!("Expected b3 length {}, got {}", embedding_dim, b3.len()),
+        ));
+    }
+    if embedding.len() != embedding_dim {
+        return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(
+            format!("Expected embedding length {}, got {}", embedding_dim, embedding.len()),
+        ));
+    }
     let net = ExpectationNet {
         w1: Array2::from_shape_vec((hidden_dim, embedding_dim), w1).map_err(|e| PyErr::new::<pyo3::exceptions::PyValueError, _>(e.to_string()))?,
         b1: Array1::from(b1),

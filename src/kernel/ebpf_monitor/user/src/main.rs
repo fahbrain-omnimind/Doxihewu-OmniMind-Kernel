@@ -166,13 +166,15 @@ async fn main() -> Result<(), anyhow::Error> {
     let mut prev_flow: StdHashMap<u32, PhiBitFlowEntry> = StdHashMap::new();
     let mut prev_flow_ts_ms: u64 = 0;
     
-    let export_dir = "/run/omnimind";
+    let mut export_dir = "/run/omnimind";
     if !Path::new(export_dir).exists() {
         // Try /run first, fallback to /tmp if not root or not exists
-        let create_res = tokio::task::spawn_blocking(move || fs::create_dir_all(export_dir)).await?;
+        let target = export_dir;
+        let create_res = tokio::task::spawn_blocking(move || fs::create_dir_all(target)).await?;
         if create_res.is_err() {
              let fallback = "/tmp/omnimind";
              tokio::task::spawn_blocking(move || fs::create_dir_all(fallback)).await??;
+             export_dir = fallback;
              warn!("Falling back to {} for metrics", fallback);
         }
     }
@@ -215,13 +217,15 @@ async fn main() -> Result<(), anyhow::Error> {
 
                      // SinthomeLevel3b: exportar estado do sinthome
                      let sinthome_json = {
-                         let state = sinthome_state.lock().unwrap();
+                         let state = sinthome_state.lock().unwrap_or_else(|e| e.into_inner());
                          state.get_state()
                      };
                      let sinthome_tmp = sinthome_path.with_extension("json.tmp");
-                     if let Err(e) = fs::write(&sinthome_tmp, serde_json::to_string_pretty(&sinthome_json).unwrap_or_default())
-                         .and_then(|_| fs::rename(&sinthome_tmp, &sinthome_path)) {
-                         debug!("Failed to write sinthome state: {}", e);
+                     if let Ok(serialized) = serde_json::to_string_pretty(&sinthome_json) {
+                         if let Err(e) = fs::write(&sinthome_tmp, serialized)
+                             .and_then(|_| fs::rename(&sinthome_tmp, &sinthome_path)) {
+                             debug!("Failed to write sinthome state: {}", e);
+                         }
                      }
 
                      // phibitflow: contabilidade de bits por processo.
@@ -307,13 +311,14 @@ async fn main() -> Result<(), anyhow::Error> {
                          // phibitflow: bit-flow físico por processo
                          "phibitflow": phibitflow_json,
                      });
-                     let json = serde_json::to_string(&payload).unwrap_or_default();
                      let export_tmp = export_path.with_extension("json.tmp");
-                     if let Err(e) = fs::write(&export_tmp, json)
-                         .and_then(|_| fs::rename(&export_tmp, &export_path)) {
-                         warn!("Failed to write metrics to {}: {}", export_path.display(), e);
-                     } else {
-                         debug!("Updated metrics in {} sovereign={}", export_path.display(), sovereign_str);
+                     if let Ok(json) = serde_json::to_string(&payload) {
+                         if let Err(e) = fs::write(&export_tmp, json)
+                             .and_then(|_| fs::rename(&export_tmp, &export_path)) {
+                             warn!("Failed to write metrics to {}: {}", export_path.display(), e);
+                         } else {
+                             debug!("Updated metrics in {} sovereign={}", export_path.display(), sovereign_str);
+                         }
                      }
                 }
             }

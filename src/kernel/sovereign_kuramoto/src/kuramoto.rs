@@ -162,6 +162,9 @@ impl SovereignKuramotoSolver {
     /// Advance one Euler step with all enabled coupling terms.
     /// Returns the pairwise order parameter R_pair ∈ [0, 1].
     pub fn step(&mut self, dt: f64, seed: u64) -> f64 {
+        if !dt.is_finite() || dt < 0.0 {
+            return self.order_parameter_pair();
+        }
         let n = self.n;
         let phases = &self.phases;
 
@@ -311,10 +314,10 @@ impl SovereignKuramotoSolver {
             total_weight += w;
         }
 
-        if total_weight == 0.0 {
+        if !total_weight.is_finite() || total_weight <= 0.0 {
             return 0.0;
         }
-        ((sum_cos * sum_cos + sum_sin * sum_sin).sqrt()) / total_weight
+        (((sum_cos * sum_cos + sum_sin * sum_sin).sqrt()) / total_weight).clamp(0.0, 1.0)
     }
 
     /// Borrow current phase vector.

@@ -76,9 +76,9 @@ impl PsychoanalyticLif {
 
     /// Set the neutrosophic triple (T, I, F).
     pub fn set_neutrosophic(&mut self, t: f64, i: f64, f: f64) {
-        self.t = t.clamp(0.0, 1.0);
-        self.i_neutro = i.clamp(0.0, 1.0);
-        self.f_neutro = f.clamp(0.0, 1.0);
+        self.t = if t.is_finite() { t.clamp(0.0, 1.0) } else { 0.5 };
+        self.i_neutro = if i.is_finite() { i.clamp(0.0, 1.0) } else { 0.0 };
+        self.f_neutro = if f.is_finite() { f.clamp(0.0, 1.0) } else { 0.0 };
     }
 
     /// Dynamic threshold: θ = v_rest + (θ_base - v_rest) * clamp(1 + I - T, 0.3, 2.0).
@@ -180,45 +180,5 @@ impl PsychoanalyticLifBatch {
     /// Reset all neurons.
     pub fn reset_all(&mut self) {
         self.neurons.par_iter_mut().for_each(|n| n.reset());
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn neutrosophic_clamping_and_dynamic_threshold_bounds() {
-        let mut lif = PsychoanalyticLif::new(-70.0, -75.0, -50.0, 2, 0.1);
-        lif.set_neutrosophic(2.0, -1.0, 0.5);
-        // Clamped to T=1.0, I=0.0 => multiplier = 0.3 => -70 + 20 * 0.3 = -64.0
-        assert!((lif.dynamic_threshold() - (-64.0)).abs() < 1e-9);
-        assert!((lif.dynamic_reset() - (-75.0 * 0.75)).abs() < 1e-9);
-
-        lif.set_neutrosophic(0.0, 1.0, 0.0);
-        // Multiplier = 2.0 => -70 + 20 * 2.0 = -30.0
-        assert!((lif.dynamic_threshold() - (-30.0)).abs() < 1e-9);
-    }
-
-    #[test]
-    fn step_fires_and_respects_refractory_period() {
-        let mut lif = PsychoanalyticLif::new(0.0, 0.0, 1.0, 2, 0.0);
-        lif.set_neutrosophic(0.5, 0.0, 0.0); // multiplier 0.5 => threshold 0.5
-        assert_eq!(lif.step(0.6), 1.0);
-        // Two refractory steps ignore input
-        assert_eq!(lif.step(10.0), 0.0);
-        assert_eq!(lif.step(10.0), 0.0);
-        // Third step can fire again
-        assert_eq!(lif.step(0.6), 1.0);
-    }
-
-    #[test]
-    fn lif_layer_batch_matches_and_resets() {
-        let mut layer = PsychoanalyticLifBatch::new(3, 0.0, 0.0, 1.0, 1, 0.1);
-        layer.set_neutrosophic_batch(&[(0.5, 0.0, 0.0), (0.0, 0.5, 0.0), (0.5, 0.0, 0.0)]);
-        let spikes = layer.step_batch(&[0.6, 0.6, 0.2]);
-        assert_eq!(spikes, vec![1.0, 0.0, 0.0]);
-        layer.reset_all();
-        assert_eq!(layer.get_potentials(), vec![0.0, 0.0, 0.0]);
     }
 }

@@ -107,6 +107,7 @@ fn connect_db(db_path: &str) -> rusqlite::Result<Connection> {
         let _ = fs::create_dir_all(parent);
     }
     let conn = Connection::open(db_path)?;
+    conn.busy_timeout(std::time::Duration::from_secs(30))?;
     // PRAGMA journal_mode=WAL retorna uma linha — usar query_row, não execute
     let _mode: String = conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
     conn.execute("PRAGMA synchronous=NORMAL", [])?;
@@ -115,6 +116,7 @@ fn connect_db(db_path: &str) -> rusqlite::Result<Connection> {
 
 fn safe_float(v: Option<&Value>) -> Option<f64> {
     v.and_then(|val| val.as_f64().or_else(|| val.as_str().and_then(|s| s.parse::<f64>().ok())))
+        .filter(|x| x.is_finite())
 }
 
 fn safe_int(v: Option<&Value>) -> Option<i64> {
@@ -129,7 +131,12 @@ fn age_seconds_from_iso(iso_str: &str) -> Option<f64> {
     if iso_str.trim().is_empty() {
         return None;
     }
-    let clean = iso_str.replace("Z", "+00:00");
+    let trimmed = iso_str.trim();
+    let clean = if let Some(prefix) = trimmed.strip_suffix('Z') {
+        format!("{prefix}+00:00")
+    } else {
+        trimmed.to_string()
+    };
     if let Ok(dt) = DateTime::parse_from_rfc3339(&clean) {
         let seconds = (Utc::now().timestamp_millis() - dt.with_timezone(&Utc).timestamp_millis()) as f64 / 1000.0;
         Some((seconds.max(0.0) * 1000.0).round() / 1000.0)
@@ -454,16 +461,33 @@ fn build_markdown_rust(payload: &Value) -> String {
     lines.join("\n")
 }
 
-fn write_json_file(path_str: &str, payload: &Value) -> std::io::Result<()> {
+fn atomic_write_bytes(path_str: &str, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
     ensure_parent(path_str)?;
-    let content = serde_json::to_string_pretty(payload).unwrap_or_default() + "\n";
-    fs::write(path_str, content)?;
+    let path = Path::new(path_str);
+    let tmp_name = format!("{}.{}.tmp", path_str, Uuid::new_v4().simple());
+    let tmp_path = Path::new(&tmp_name);
+    let mut file = fs::File::create(tmp_path)?;
+    file.write_all(bytes)?;
+    file.sync_all()?;
+    drop(file);
+    if let Err(err) = fs::rename(tmp_path, path) {
+        let _ = fs::remove_file(tmp_path);
+        return Err(err);
+    }
+    Ok(())
+}
+
+fn write_json_file(path_str: &str, payload: &Value) -> std::io::Result<()> {
+    let mut content = serde_json::to_string_pretty(payload)
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    content.push('\n');
+    atomic_write_bytes(path_str, content.as_bytes())?;
     Ok(())
 }
 
 fn write_md_file(path_str: &str, content: &str) -> std::io::Result<()> {
-    ensure_parent(path_str)?;
-    fs::write(path_str, content)?;
+    atomic_write_bytes(path_str, content.as_bytes())?;
     Ok(())
 }
 
@@ -496,6 +520,7 @@ fn record_somatic_snapshot_rust(
     
     let service_states = extra.get("service_states").cloned();
     let runtime_energy = extra.get("runtime_energy_telemetry").cloned();
+    let phi_estimate = phi_estimate.filter(|v| v.is_finite());
     
     let raw_payload = json!({
         "source": source,

@@ -302,8 +302,10 @@ static ssize_t freud10d_state_write(struct file *file, const char __user *buf,
         if (!val) val = strchr(token, ':');
         if (!val) continue;
         *val++ = '\0';
-        ke = key + strlen(key) - 1;
-        while (ke > key && (*ke == ' ' || *ke == '"' || *ke == '}')) *ke-- = '\0';
+        if (*key) {
+            ke = key + strlen(key) - 1;
+            while (ke > key && (*ke == ' ' || *ke == '"' || *ke == '}')) *ke-- = '\0';
+        }
         while (*val == ' ' || *val == '"') val++;
 
         {
@@ -393,8 +395,10 @@ static ssize_t ego_runtime_state_write(struct file *file, const char __user *buf
         if (!val) val = strchr(token, ':');
         if (!val) continue;
         *val++ = '\0';
-        ke = key + strlen(key) - 1;
-        while (ke > key && (*ke == ' ' || *ke == '"' || *ke == '}')) *ke-- = '\0';
+        if (*key) {
+            ke = key + strlen(key) - 1;
+            while (ke > key && (*ke == ' ' || *ke == '"' || *ke == '}')) *ke-- = '\0';
+        }
         while (*val == ' ' || *val == '"') val++;
         {
             char *ve = val + strlen(val) - 1;
@@ -935,9 +939,9 @@ static int dodecatiad_show(struct seq_file *m, void *v)
     int i;
     u64 now_ns = ktime_get_real_ns();
 
+    mutex_lock(&sovereign_lock);
     read_kernel_dodecatiad(k);
 
-    mutex_lock(&sovereign_lock);
     for (i = 0; i < DODEC_N; i++) {
         kernel_dod[i] = k[i];
         total[i] = k[i] + system_dod[i];
@@ -1019,8 +1023,10 @@ static ssize_t dodecatiad_write(struct file *file, const char __user *buf,
         if (!val) continue;
         *val++ = '\0';
         /* strip trailing spaces e " de key */
-        char *ke = key + strlen(key) - 1;
-        while (ke > key && (*ke == ' ' || *ke == '"' || *ke == '}')) *ke-- = '\0';
+        if (*key) {
+            char *ke = key + strlen(key) - 1;
+            while (ke > key && (*ke == ' ' || *ke == '"' || *ke == '}')) *ke-- = '\0';
+        }
         /* strip leading spaces de val */
         while (*val == ' ' || *val == '"') val++;
 
@@ -1137,6 +1143,7 @@ static int affect_basal_show(struct seq_file *m, void *v)
 
     /* Temperature (Sinthome) */
     temp = read_best_cpu_thermal_mc(NULL);
+    if (temp < 0) temp = 0;
     u64 temp_c_x1000 = ((u64)temp / 100) * 10; /* milli-°C → décimos ×1000 */
 
     /* Load pressure (Mu) */
@@ -1202,7 +1209,10 @@ static int affect_basal_show(struct seq_file *m, void *v)
 
     /* Watchdog staleness: if no dodecatiad/intent update in >60s, raise anxiety */
     u64 now = ktime_get_real_ns();
-    u64 staleness_sec = (now - last_update_ns) / NSEC_PER_SEC;
+    mutex_lock(&sovereign_lock);
+    u64 lu_ns = last_update_ns;
+    mutex_unlock(&sovereign_lock);
+    u64 staleness_sec = (now > lu_ns) ? (now - lu_ns) / NSEC_PER_SEC : 0;
     u64 watchdog_x1000 = (staleness_sec > 60)
         ? min(1000ULL, (staleness_sec - 60) * 20)
         : 0;
@@ -1674,6 +1684,8 @@ static int __init sovereign_init(void)
 
 static void __exit sovereign_exit(void)
 {
+    int cpu;
+
     remove_proc_entry("hw_triad", proc_dir);
     remove_proc_entry("ego_runtime_state", proc_dir);
     remove_proc_entry("freud10d_state", proc_dir);
@@ -1684,6 +1696,25 @@ static void __exit sovereign_exit(void)
     remove_proc_entry("intent", proc_dir);
     remove_proc_entry("state",  proc_dir);
     remove_proc_entry(PROC_DIR, NULL);
+
+    mutex_lock(&sovereign_lock);
+    for (cpu = 0; cpu < NR_CPUS; cpu++) {
+        if (pmc_cpu[cpu].cache_miss) {
+            perf_event_release_kernel(pmc_cpu[cpu].cache_miss);
+            pmc_cpu[cpu].cache_miss = NULL;
+        }
+        if (pmc_cpu[cpu].branch_miss) {
+            perf_event_release_kernel(pmc_cpu[cpu].branch_miss);
+            pmc_cpu[cpu].branch_miss = NULL;
+        }
+        if (pmc_cpu[cpu].instr_retired) {
+            perf_event_release_kernel(pmc_cpu[cpu].instr_retired);
+            pmc_cpu[cpu].instr_retired = NULL;
+        }
+        pmc_cpu[cpu].initialized = false;
+    }
+    mutex_unlock(&sovereign_lock);
+
     pr_info("sovereign_module: DOXIHEWU descarregado\n");
 }
 

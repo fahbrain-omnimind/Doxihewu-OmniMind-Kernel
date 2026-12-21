@@ -52,7 +52,7 @@ fn config_dir() -> PathBuf {
     }
     std::env::var("HOME")
         .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("."))
+        .unwrap_or_else(|_| PathBuf::from("/home/fahbrain"))
         .join(".config/omnimind")
 }
 
@@ -88,7 +88,8 @@ fn sign(id: &str, op: &str, canonical_args: &str, ts: f64) -> String {
     let Some(key) = hmac_keys().into_iter().next() else {
         return String::new();
     };
-    let msg = format!("{id}|{op}|{canonical_args}|{ts}");
+    let ts_json = serde_json::to_string(&ts).unwrap_or_else(|_| ts.to_string());
+    let msg = format!("{id}|{op}|{canonical_args}|{ts_json}");
     let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(&key).unwrap_or_else(|_| unreachable!());
     mac.update(msg.as_bytes());
     let tag = mac.finalize().into_bytes();
@@ -139,10 +140,13 @@ fn canonical_args(args: &Value) -> String {
 }
 
 fn write_frame(stream: &mut UnixStream, payload: &[u8]) -> std::io::Result<()> {
+    if payload.len() > MAX_PAYLOAD {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, "payload exceeds MAX_PAYLOAD"));
+    }
     let mut head = Vec::with_capacity(10);
     head.extend_from_slice(MAGIC);
     head.push(VERSION);
-    head.extend_from_slice(&(payload.len() as u32).to_be_bytes());
+    head.extend_from_slice(&u32::try_from(payload.len()).map_err(|_| std::io::Error::new(std::io::ErrorKind::InvalidInput, "payload too large"))?.to_be_bytes());
     stream.write_all(&head)?;
     stream.write_all(payload)
 }
@@ -179,9 +183,13 @@ fn read_frame(stream: &mut UnixStream) -> Option<Value> {
 /// Falha de transporte → enfileira no outbox SQLite p/ replay (mesmo `id`;
 /// dedupe server-side cobre o caso de o original ter chegado).
 pub fn send_command(op: &str, args: Value) -> CmdAck {
+    send_command_with_outbox(op, args, true)
+}
+
+pub fn send_command_with_outbox(op: &str, args: Value, enqueue_on_unknown: bool) -> CmdAck {
     let id = uuid::Uuid::new_v4().to_string();
     let ack = send_frame(&id, op, &args);
-    if ack.status == "unknown" {
+    if enqueue_on_unknown && ack.status == "unknown" {
         outbox_enqueue(&id, op, &args);
     }
     ack
@@ -215,7 +223,10 @@ fn send_frame(id: &str, op: &str, args: &Value) -> CmdAck {
     if sig.is_empty() {
         return unknown(json!({"reason": "no_auth_key"}));
     }
-    let lease_epoch = lease_epoch().unwrap_or(0);
+    let Some(lease_epoch) = lease_epoch() else {
+        eprintln!("[sovereign-daemon-rust] ERROR: lease_epoch unreadable — refusing to send command {}", op);
+        return unknown(json!({"reason": "lease_unreadable"}));
+    };
     let req = json!({
         "v": VERSION, "kind": "command", "id": id, "ts": ts,
         "op": op, "args": args,
@@ -242,8 +253,16 @@ const OUTBOX_TTL_SECS: f64 = 3600.0;
 const OUTBOX_MAX_ATTEMPTS: i64 = 20;
 
 fn outbox_conn() -> Option<Connection> {
-    let c = Connection::open(config_dir().join("command_outbox.db")).ok()?;
-    let _ = c.execute_batch(
+    let db_path = config_dir().join("command_outbox.db");
+    let c = match Connection::open(&db_path) {
+        Ok(conn) => conn,
+        Err(e) => {
+            eprintln!("[sovereign-daemon-rust] ERROR opening outbox {:?}: {}", db_path, e);
+            return None;
+        }
+    };
+    let _ = c.busy_timeout(Duration::from_millis(5000));
+    if let Err(e) = c.execute_batch(
         "PRAGMA journal_mode=WAL;
          CREATE TABLE IF NOT EXISTS outbox(
            id TEXT PRIMARY KEY, op TEXT NOT NULL, args TEXT NOT NULL,
@@ -252,16 +271,23 @@ fn outbox_conn() -> Option<Connection> {
            id TEXT PRIMARY KEY, op TEXT NOT NULL, args TEXT NOT NULL,
            queued_mono REAL NOT NULL, attempts INTEGER NOT NULL,
            dead_reason TEXT NOT NULL, moved_mono REAL NOT NULL);",
-    );
+    ) {
+        eprintln!("[sovereign-daemon-rust] ERROR initializing outbox schema {:?}: {}", db_path, e);
+        return None;
+    }
     Some(c)
 }
 
 fn outbox_enqueue(id: &str, op: &str, args: &Value) {
     if let Some(c) = outbox_conn() {
-        let _ = c.execute(
+        if let Err(e) = c.execute(
             "INSERT OR IGNORE INTO outbox VALUES(?,?,?,?,0)",
             rusqlite::params![id, op, canonical_args(args), mono_now()],
-        );
+        ) {
+            eprintln!("[sovereign-daemon-rust] ERROR enqueuing command {} ({}): {}", id, op, e);
+        }
+    } else {
+        eprintln!("[sovereign-daemon-rust] ERROR: outbox unavailable, command {} ({}) not persisted", id, op);
     }
 }
 
@@ -273,14 +299,18 @@ pub fn outbox_drain() -> usize {
     let _ = c.execute(
         "INSERT OR IGNORE INTO outbox_dead
          SELECT id, op, args, queued_mono, attempts,
-                CASE WHEN (?1 - queued_mono) > ?2 THEN 'ttl_expired' ELSE 'max_attempts' END,
+                CASE
+                    WHEN queued_mono > ?1 THEN 'reboot_stale'
+                    WHEN (?1 - queued_mono) > ?2 THEN 'ttl_expired'
+                    ELSE 'max_attempts'
+                END,
                 ?1
          FROM outbox
-         WHERE (?1 - queued_mono) > ?2 OR attempts >= ?3",
+         WHERE queued_mono > ?1 OR (?1 - queued_mono) > ?2 OR attempts >= ?3",
         rusqlite::params![now, OUTBOX_TTL_SECS, OUTBOX_MAX_ATTEMPTS],
     );
     let _ = c.execute(
-        "DELETE FROM outbox WHERE (?1 - queued_mono) > ?2 OR attempts >= ?3",
+        "DELETE FROM outbox WHERE queued_mono > ?1 OR (?1 - queued_mono) > ?2 OR attempts >= ?3",
         rusqlite::params![now, OUTBOX_TTL_SECS, OUTBOX_MAX_ATTEMPTS],
     );
 
@@ -293,7 +323,18 @@ pub fn outbox_drain() -> usize {
         .unwrap_or_default();
     let mut sent = 0;
     for (id, op, args_raw) in rows {
-        let args: Value = serde_json::from_str(&args_raw).unwrap_or(json!({}));
+        let args: Value = match serde_json::from_str(&args_raw) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("[cmd] outbox corrupt args for {id} ({op}): {e}");
+                let _ = c.execute(
+                    "INSERT OR IGNORE INTO outbox_dead SELECT id, op, args, queued_mono, attempts, 'corrupt_args', ?1 FROM outbox WHERE id=?2",
+                    rusqlite::params![now, &id],
+                );
+                let _ = c.execute("DELETE FROM outbox WHERE id=?", [&id]);
+                continue;
+            }
+        };
         let ack = send_frame(&id, &op, &args);
         if ack.status != "unknown" {
             let _ = c.execute("DELETE FROM outbox WHERE id=?", [&id]);
@@ -319,9 +360,9 @@ pub fn handshake() -> Option<Value> {
 
 // ── governor lease (fencing token) ─────────────────────────────────────────
 
-fn lease_conn() -> Option<Connection> {
-    let p = config_dir().join("governor_lease.db");
+fn lease_conn_at(p: &std::path::Path) -> Option<Connection> {
     let c = Connection::open(p).ok()?;
+    let _ = c.busy_timeout(Duration::from_millis(5000));
     let _ = c.execute_batch(
         "PRAGMA journal_mode=WAL;
          CREATE TABLE IF NOT EXISTS governor_lease(
@@ -333,6 +374,11 @@ fn lease_conn() -> Option<Connection> {
     Some(c)
 }
 
+fn lease_conn() -> Option<Connection> {
+    let p = config_dir().join("governor_lease.db");
+    lease_conn_at(&p)
+}
+
 pub fn lease_epoch() -> Option<i64> {
     lease_conn()?
         .query_row("SELECT epoch FROM governor_lease WHERE id=1", [], |r| {
@@ -341,25 +387,34 @@ pub fn lease_epoch() -> Option<i64> {
         .ok()
 }
 
-/// Clama/renova o lease: epoch estritamente crescente (CAS) + TTL monotônico.
-/// Seguro para reclaim após expiry do holder anterior (epoch sempre sobe).
-pub fn lease_claim_or_renew() -> Option<i64> {
-    let c = lease_conn()?;
+fn lease_claim_or_renew_at(p: &std::path::Path) -> Option<i64> {
+    let c = lease_conn_at(p)?;
     let now = mono_now();
     let utc = chrono::Utc::now().to_rfc3339();
     // CAS monotônico: só avança epoch; expirado ou nosso → tomamos/renovamos.
+    // claimed_at_mono > ?2 cobre reboot (CLOCK_MONOTONIC resetado).
     let n = c
         .execute(
             "UPDATE governor_lease SET holder=?1, epoch=epoch+1,
                claimed_at_mono=?2, expires_at_mono=?3, claimed_at_utc=?4
-             WHERE id=1 AND (holder=?1 OR expires_at_mono < ?2)",
+             WHERE id=1 AND (holder=?1 OR expires_at_mono < ?2 OR claimed_at_mono > ?2)",
             rusqlite::params![HOLDER, now, now + LEASE_TTL_S, utc],
         )
         .ok()?;
     if n == 0 {
         return None; // outro holder com lease válido
     }
-    lease_epoch()
+    c.query_row("SELECT epoch FROM governor_lease WHERE id=1", [], |r| {
+        r.get(0)
+    })
+    .ok()
+}
+
+/// Clama/renova o lease: epoch estritamente crescente (CAS) + TTL monotônico.
+/// Seguro para reclaim após expiry do holder anterior (epoch sempre sobe).
+pub fn lease_claim_or_renew() -> Option<i64> {
+    let p = config_dir().join("governor_lease.db");
+    lease_claim_or_renew_at(&p)
 }
 
 // ── governor loop (fase armed) ─────────────────────────────────────────────
@@ -373,6 +428,7 @@ const RELIEVE_COOLDOWN_S: u64 = 600;
 
 pub fn governor_loop(running: Arc<AtomicBool>, pressure: Arc<Mutex<String>>) {
     let epoch0 = lease_claim_or_renew();
+    let mut has_lease = epoch0.is_some();
     println!("[cmd] governor loop start: lease claim -> epoch {epoch0:?}");
     let mut last_renew = Instant::now();
     let mut last_telem = Instant::now() - Duration::from_secs(TELEMETRY_S);
@@ -390,13 +446,19 @@ pub fn governor_loop(running: Arc<AtomicBool>, pressure: Arc<Mutex<String>>) {
         // renovação antecipada: tolera 1-2 ciclos perdidos antes do expiry
         if last_renew.elapsed() >= Duration::from_secs(LEASE_RENEW_S) {
             match lease_claim_or_renew() {
-                Some(e) => println!("[cmd] lease renewed: epoch={e}"),
-                None => eprintln!("[cmd] lease renew denied — outro holder ativo"),
+                Some(e) => {
+                    has_lease = true;
+                    println!("[cmd] lease renewed: epoch={e}");
+                }
+                None => {
+                    has_lease = false;
+                    eprintln!("[cmd] lease renew denied — outro holder ativo");
+                }
             }
             last_renew = Instant::now();
         }
 
-        if last_telem.elapsed() >= Duration::from_secs(TELEMETRY_S) {
+        if has_lease && last_telem.elapsed() >= Duration::from_secs(TELEMETRY_S) {
             let level = pressure
                 .lock()
                 .map(|p| p.clone())
@@ -407,7 +469,7 @@ pub fn governor_loop(running: Arc<AtomicBool>, pressure: Arc<Mutex<String>>) {
                 "lease_epoch": lease_epoch().unwrap_or(0),
                 "mono": mono_now(),
             });
-            let ack = send_command("telemetry", json!({"metrics": metrics}));
+            let ack = send_command_with_outbox("telemetry", json!({"metrics": metrics}), false);
             println!("[cmd] telemetry -> {} (level={level})", ack.status);
 
             // gatilho de pressão — executor aplica MemoryHigh nos top-N swapped
@@ -475,8 +537,10 @@ mod tests {
 
     #[test]
     fn lease_claim_is_monotonic() {
-        let e1 = lease_claim_or_renew().expect("claim inicial");
-        let e2 = lease_claim_or_renew().expect("renew");
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("governor_lease.db");
+        let e1 = lease_claim_or_renew_at(&db).expect("claim inicial");
+        let e2 = lease_claim_or_renew_at(&db).expect("renew");
         assert!(e2 > e1, "epoch deve ser monotonico: {e1} -> {e2}");
     }
 }

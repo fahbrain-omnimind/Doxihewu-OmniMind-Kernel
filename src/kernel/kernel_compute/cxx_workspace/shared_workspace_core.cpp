@@ -118,30 +118,35 @@ CrossPredictionMetrics SharedWorkspaceCore::compute_cross_prediction(
     correlations.reserve(dim);
 
     for (std::size_t d = 0; d < dim; ++d) {
-        double sum_x = 0, sum_y = 0, sum_x2 = 0, sum_y2 = 0, sum_xy = 0;
+        double sum_x = 0.0, sum_y = 0.0;
         for (std::size_t t = 0; t < window; ++t) {
-            double x = source_hist[t].embedding[d];
-            double y = target_hist[t + 1].embedding[d];
-            sum_x += x;
-            sum_y += y;
-            sum_x2 += x * x;
-            sum_y2 += y * y;
-            sum_xy += x * y;
+            if (d >= source_hist[t].embedding.size() || d >= target_hist[t + 1].embedding.size()) {
+                continue;
+            }
+            sum_x += source_hist[t].embedding[d];
+            sum_y += target_hist[t + 1].embedding[d];
         }
 
         double mean_x = sum_x / window;
         double mean_y = sum_y / window;
-        
-        // standard deviation threshold check (1e-8)
-        double variance_x = (sum_x2 / window) - (mean_x * mean_x);
-        double variance_y = (sum_y2 / window) - (mean_y * mean_y);
 
-        if (std::sqrt(std::max(0.0, variance_x)) > 1e-8 && std::sqrt(std::max(0.0, variance_y)) > 1e-8) {
-            double cov = (sum_xy / window) - (mean_x * mean_y);
-            double std_x = std::sqrt(std::max(0.0, variance_x));
-            double std_y = std::sqrt(std::max(0.0, variance_y));
+        double var_x = 0.0, var_y = 0.0, cov_num = 0.0;
+        for (std::size_t t = 0; t < window; ++t) {
+            if (d >= source_hist[t].embedding.size() || d >= target_hist[t + 1].embedding.size()) {
+                continue;
+            }
+            double dx = source_hist[t].embedding[d] - mean_x;
+            double dy = target_hist[t + 1].embedding[d] - mean_y;
+            var_x += dx * dx;
+            var_y += dy * dy;
+            cov_num += dx * dy;
+        }
+        double std_x = std::sqrt(var_x / window);
+        double std_y = std::sqrt(var_y / window);
+        if (std_x > 1e-8 && std_y > 1e-8) {
+            double cov = cov_num / window;
             double corr = cov / (std_x * std_y);
-            if (!std::isnan(corr)) {
+            if (std::isfinite(corr)) {
                 correlations.push_back(std::abs(corr));
             }
         }

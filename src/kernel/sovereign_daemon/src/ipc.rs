@@ -80,7 +80,7 @@ pub fn fetch_state() -> IpcState {
         return out;
     }
     let length = u32::from_be_bytes([header[6], header[7], header[8], header[9]]) as usize;
-    if length > MAX_PAYLOAD {
+    if length == 0 || length > MAX_PAYLOAD {
         return out;
     }
     let mut payload = vec![0u8; length];

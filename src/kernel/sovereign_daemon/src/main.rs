@@ -94,7 +94,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pressure_level_shared = Arc::new(Mutex::new("unknown".to_string()));
     let running_gov = running.clone();
     let pressure_gov = pressure_level_shared.clone();
-    std::thread::spawn(move || cmd::governor_loop(running_gov, pressure_gov));
+    let gov_handle = std::thread::spawn(move || cmd::governor_loop(running_gov, pressure_gov));
 
     let mut cycle: u64 = 0;
     let mut tick_interval = interval(Duration::from_secs(TICK_SECONDS));
@@ -147,26 +147,22 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 &serde_json::to_value(&sensor_snap).unwrap_or(json!({})),
                 &sensor_snap.pressure_level,
             );
-            let phi_current = state_payload
-                .get("phi")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            let phi_norm_current = state_payload
+            let phi_opt = state_payload.get("phi").and_then(Value::as_f64);
+            let phi_norm_opt = state_payload
                 .get("phi_iit_normalized")
                 .and_then(Value::as_f64)
-                .unwrap_or(phi_current);
-            let psi_current = state_payload
-                .get("psi")
+                .or(phi_opt);
+            let phi_nats_opt = state_payload
+                .get("phi_iit_nats")
                 .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            let sigma_current = state_payload
-                .get("sigma")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
-            let epsilon_current = state_payload
-                .get("epsilon")
-                .and_then(Value::as_f64)
-                .unwrap_or(0.0);
+                .or_else(|| state_payload.get("phi_raw").and_then(Value::as_f64));
+            let psi_opt = state_payload.get("psi").and_then(Value::as_f64);
+            let sigma_opt = state_payload.get("sigma").and_then(Value::as_f64);
+            let epsilon_opt = state_payload.get("epsilon").and_then(Value::as_f64);
+            let phi_current = phi_opt.unwrap_or(0.0);
+            let psi_current = psi_opt.unwrap_or(0.0);
+            let sigma_current = sigma_opt.unwrap_or(0.0);
+            let epsilon_current = epsilon_opt.unwrap_or(0.0);
             let quadruple =
                 QuadrupleFederative::new(phi_current, psi_current, sigma_current, epsilon_current);
             // Fallback: se o builder retornou vazio, montar payload mínimo local.
@@ -216,12 +212,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 last_snapshot = tokio::time::Instant::now();
                 if let Err(e) = storage.persist_snapshot(
                     effective_cycle,
+                    ipc_state.integration_cycle,
                     "sovereign_soma_active",
                     &sensor_snap.pressure_level,
-                    phi_norm_current,
-                    phi_current,
-                    sigma_current,
-                    epsilon_current,
+                    phi_norm_opt,
+                    phi_nats_opt,
+                    sigma_opt,
+                    epsilon_opt,
                     &state_payload,
                 ) {
                     eprintln!(
@@ -266,11 +263,31 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let nutrient_file = nutrient_dir.join(format!("nutrient_{}.json", exp_hash));
     let nutrient_val = serde_json::to_value(&nutrient)?;
-    let _ = SovereignStorage::atomic_write_json(&nutrient_file, &nutrient_val);
+    let mut last_err = None;
+    for attempt in 1..=3 {
+        match SovereignStorage::atomic_write_json(&nutrient_file, &nutrient_val) {
+            Ok(()) => {
+                last_err = None;
+                break;
+            }
+            Err(e) => {
+                eprintln!(
+                    "[sovereign-daemon-rust] ERROR preserving Ancestral Nutrient at {:?} (attempt {}/3): {}",
+                    nutrient_file, attempt, e
+                );
+                last_err = Some(e);
+                std::thread::sleep(Duration::from_millis(100 * attempt));
+            }
+        }
+    }
+    if let Some(e) = last_err {
+        return Err(e.into());
+    }
     println!(
         "[sovereign-daemon-rust] Ancestral Nutrient preserved at {:?}. Shutdown complete.",
         nutrient_file
     );
+    let _ = gov_handle.join();
 
     Ok(())
 }

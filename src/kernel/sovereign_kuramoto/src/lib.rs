@@ -43,31 +43,55 @@ impl PySovereignKuramoto {
         coupling_flat: Vec<f64>,
         initial_phases: Vec<f64>,
         noise_amp: Option<f64>,
-    ) -> Self {
-        Self {
+    ) -> PyResult<Self> {
+        let n = omega.len();
+        if n == 0 || initial_phases.len() != n || coupling_flat.len() != n * n {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>(format!(
+                "invalid shapes: n={n}, phases={}, coupling={}",
+                initial_phases.len(),
+                coupling_flat.len()
+            )));
+        }
+        Ok(Self {
             inner: SovereignKuramotoSolver::new(
                 omega,
                 coupling_flat,
                 initial_phases,
                 noise_amp.unwrap_or(0.0),
             ),
-        }
+        })
     }
 
     /// Set the dodecatiad geometry coupling matrix W (row-major n*n) and gain σ_geo.
-    fn set_geometry(&mut self, w_flat: Vec<f64>, sigma_g: f64) {
+    fn set_geometry(&mut self, w_flat: Vec<f64>, sigma_g: f64) -> PyResult<()> {
+        if w_flat.len() != self.inner.n * self.inner.n {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>("geometry matrix length mismatch"));
+        }
         self.inner.set_geometry(w_flat, sigma_g);
+        Ok(())
     }
 
     /// Set the Freud10D psychoanalytic coupling matrix Ψ (row-major n*n) and gain σ_psi.
-    fn set_psychoanalytic(&mut self, psi_flat: Vec<f64>, sigma_psi: f64) {
+    fn set_psychoanalytic(&mut self, psi_flat: Vec<f64>, sigma_psi: f64) -> PyResult<()> {
+        if psi_flat.len() != self.inner.n * self.inner.n {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>("psychoanalytic matrix length mismatch"));
+        }
         self.inner.set_psychoanalytic(psi_flat, sigma_psi);
+        Ok(())
     }
 
     /// Set hypergraph triplets for hyper-Kuramoto coupling.
     /// edges: flat list of [i, j, k] triples. weights: parallel weight list.
-    fn set_hypergraph(&mut self, edges: Vec<(usize, usize, usize)>, weights: Vec<f64>, k_hyper: f64) {
+    fn set_hypergraph(&mut self, edges: Vec<(usize, usize, usize)>, weights: Vec<f64>, k_hyper: f64) -> PyResult<()> {
+        if edges.len() != weights.len() {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>("hyperedges and weights length mismatch"));
+        }
+        let n = self.inner.n;
+        if edges.iter().any(|&(i, j, k)| i >= n || j >= n || k >= n) {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>("hyperedge index out of bounds"));
+        }
         self.inner.set_hypergraph(edges, weights, k_hyper);
+        Ok(())
     }
 
     /// Set INRC field pressure F_inrc.
@@ -104,13 +128,21 @@ impl PySovereignKuramoto {
     }
 
     /// Set phase vector.
-    fn set_phases(&mut self, phases: Vec<f64>) {
+    fn set_phases(&mut self, phases: Vec<f64>) -> PyResult<()> {
+        if phases.len() != self.inner.n {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>("phases length mismatch"));
+        }
         self.inner.set_phases(phases);
+        Ok(())
     }
 
     /// Set baseline coupling matrix (row-major n*n).
-    fn set_coupling(&mut self, coupling_flat: Vec<f64>) {
+    fn set_coupling(&mut self, coupling_flat: Vec<f64>) -> PyResult<()> {
+        if coupling_flat.len() != self.inner.n * self.inner.n {
+            return Err(PyErr::new::<pyo3::exceptions::PyValueError, _>("coupling matrix length mismatch"));
+        }
         self.inner.set_coupling(coupling_flat);
+        Ok(())
     }
 
     /// Get number of oscillators.

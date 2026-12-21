@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// See LICENSE for additional ethical restrictions (non-military, non-governmental, no derivatives).
+// See LICENSE for additional Licensed under the Apache License, Version 2.0.
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::env;
@@ -223,7 +223,7 @@ fn load_body_baseline(enabled: bool, min_snapshots: i32) -> Option<serde_json::V
     }
     let data = fs::read_to_string(body_analysis_path()).ok()?;
     let json: serde_json::Value = serde_json::from_str(&data).ok()?;
-    let snapshots = json.get("total_snapshots")?.as_i64()? as i32;
+    let snapshots = i32::try_from(json.get("total_snapshots")?.as_i64()?).ok()?;
     if snapshots < min_snapshots {
         return None;
     }
@@ -279,7 +279,7 @@ fn maybe_apply_actions(stage: &str, enable_heavy_stop: bool) {
 }
 
 fn main() {
-    let poll_sec = env_int("OMNIMIND_MEMORY_POLL_SEC", 30) as u64;
+    let poll_sec = env_int("OMNIMIND_MEMORY_POLL_SEC", 30).max(5) as u64;
     let mem_warn_gb = env_float("OMNIMIND_MEMORY_WARN_GB", 4.0);
     let mem_crit_gb = env_float("OMNIMIND_MEMORY_CRIT_GB", 2.5);
     let swap_warn_pct = env_float("OMNIMIND_SWAP_WARN_PCT", 50.0);
@@ -312,10 +312,10 @@ fn main() {
         prev_instant = now;
 
         // Calculate dynamics
-        let pswpin = (curr_vmstat.get("pswpin").unwrap_or(&0) - prev_vmstat.get("pswpin").unwrap_or(&0)) as f64 / elapsed;
-        let pswpout = (curr_vmstat.get("pswpout").unwrap_or(&0) - prev_vmstat.get("pswpout").unwrap_or(&0)) as f64 / elapsed;
-        let pgmajfault = (curr_vmstat.get("pgmajfault").unwrap_or(&0) - prev_vmstat.get("pgmajfault").unwrap_or(&0)) as f64 / elapsed;
-        let oom_kills = (curr_vmstat.get("oom_kill").unwrap_or(&0) - prev_vmstat.get("oom_kill").unwrap_or(&0)) as i32;
+        let pswpin = curr_vmstat.get("pswpin").copied().unwrap_or(0).saturating_sub(prev_vmstat.get("pswpin").copied().unwrap_or(0)) as f64 / elapsed;
+        let pswpout = curr_vmstat.get("pswpout").copied().unwrap_or(0).saturating_sub(prev_vmstat.get("pswpout").copied().unwrap_or(0)) as f64 / elapsed;
+        let pgmajfault = curr_vmstat.get("pgmajfault").copied().unwrap_or(0).saturating_sub(prev_vmstat.get("pgmajfault").copied().unwrap_or(0)) as f64 / elapsed;
+        let oom_kills = curr_vmstat.get("oom_kill").copied().unwrap_or(0).saturating_sub(prev_vmstat.get("oom_kill").copied().unwrap_or(0)).min(i32::MAX as u64) as i32;
 
         let swap_activity = (pswpin + pswpout).max(0.0);
         let major_faults = pgmajfault.max(0.0);
@@ -497,9 +497,12 @@ fn main() {
         };
 
         if let Ok(json_str) = serde_json::to_string_pretty(&payload) {
+            use std::io::Write;
             let tmp_path = state_path.with_extension("tmp");
-            if fs::write(&tmp_path, &json_str).is_ok() {
-                let _ = fs::rename(&tmp_path, &state_path);
+            if let Ok(mut f) = fs::File::create(&tmp_path) {
+                if f.write_all(json_str.as_bytes()).is_ok() && f.sync_all().is_ok() {
+                    let _ = fs::rename(&tmp_path, &state_path);
+                }
             }
         }
     }

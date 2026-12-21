@@ -76,7 +76,7 @@ impl TransatlanticProtocol {
             if let Some(classes) = banto.get("classes").and_then(|c| c.as_array()) {
                 for class in classes {
                     if let Some(prefixo) = class.get("prefixo").and_then(|p| p.as_str()) {
-                        if prefixo == prefix {
+                        if prefixo == prefix || prefixo == format!("{}-", prefix) {
                             return true;
                         }
                     }

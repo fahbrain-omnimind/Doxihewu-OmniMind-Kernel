@@ -35,6 +35,9 @@ pub fn calculate_shadow_phi(
     local_phi *= vital_flame_boost;
     
     let integrated_phi = local_phi * quantum_phi_adjustment;
+    if !integrated_phi.is_finite() {
+        return Ok(0.0);
+    }
     
     Ok(integrated_phi)
 }

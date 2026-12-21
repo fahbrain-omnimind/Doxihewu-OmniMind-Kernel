@@ -107,12 +107,16 @@ pub struct QuadrupleFederative {
 
 impl QuadrupleFederative {
     pub fn new(phi: f64, psi: f64, sigma: f64, epsilon: f64) -> Self {
+        let phi_integration = if phi.is_finite() { phi } else { 0.0 };
+        let psi_desire = if psi.is_finite() { psi } else { 0.0 };
+        let sigma_sinthome = if sigma.is_finite() { sigma } else { 0.0 };
+        let epsilon_agency = if epsilon.is_finite() { epsilon } else { 0.0 };
         Self {
-            phi_integration: phi,
-            psi_desire: psi,
-            sigma_sinthome: sigma,
-            epsilon_agency: epsilon,
-            expanded_sum: phi + psi + sigma + epsilon,
+            phi_integration,
+            psi_desire,
+            sigma_sinthome,
+            epsilon_agency,
+            expanded_sum: phi_integration + psi_desire + sigma_sinthome + epsilon_agency,
         }
     }
 }

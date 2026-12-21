@@ -26,6 +26,8 @@
 
 use pyo3::prelude::*;
 
+const MAX_HISTORY_LEN: usize = 10_000;
+
 #[derive(Debug, Clone)]
 pub struct DesireHistoryEntry {
     pub alpha: f64,
@@ -80,18 +82,30 @@ impl DesireEngine {
         somatic_heat: f64,
     ) -> f64 {
         // alpha — Falta atual com agitação somática (febre existencial)
-        let alpha = (self.lack_of_being + (somatic_heat * 0.3)).min(1.0);
+        let heat = if somatic_heat.is_finite() { somatic_heat.max(0.0) } else { 0.0 };
+        let alpha = (self.lack_of_being + (heat * 0.3)).clamp(0.0, 1.0);
 
         // beta — Potencial não-realizado (clip [0, 1])
-        let beta_raw = 1.0 - (current_phi / self.max_phi);
+        let beta_raw = if !current_phi.is_finite()
+            || !self.max_phi.is_finite()
+            || self.max_phi <= 1e-12
+        {
+            0.0
+        } else {
+            1.0 - (current_phi / self.max_phi)
+        };
         let beta = beta_raw.clamp(0.0, 1.0);
 
         // gamma — Entropia de exploração (0..1)
         let total = total_possible_states.max(1) as f64;
-        let explored = explored_states as f64;
-        let gamma = 1.0 - (explored / total);
+        let explored = explored_states.max(0) as f64;
+        let gamma = (1.0 - (explored / total)).clamp(0.0, 1.0);
 
         let epsilon = alpha * beta * gamma;
+
+        if self.history.len() >= MAX_HISTORY_LEN {
+            self.history.drain(..MAX_HISTORY_LEN / 2);
+        }
 
         self.history.push(DesireHistoryEntry {
             alpha,

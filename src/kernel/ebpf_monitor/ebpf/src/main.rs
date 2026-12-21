@@ -45,11 +45,11 @@ fn update_phibitflow(ctx: &TracePointContext, is_write: bool) {
     unsafe {
         if let Some(entry) = PHIBITFLOW.get_ptr_mut(&tgid) {
             if is_write {
-                (*entry).write_bytes += bytes;
-                (*entry).write_calls += 1;
+                (*entry).write_bytes = (*entry).write_bytes.saturating_add(bytes);
+                (*entry).write_calls = (*entry).write_calls.saturating_add(1);
             } else {
-                (*entry).read_bytes += bytes;
-                (*entry).read_calls += 1;
+                (*entry).read_bytes = (*entry).read_bytes.saturating_add(bytes);
+                (*entry).read_calls = (*entry).read_calls.saturating_add(1);
             }
             (*entry).last_seen_ns = now;
         } else {
@@ -114,11 +114,11 @@ fn update_metrics(id: u32) {
     unsafe {
         if let Some(metrics) = METRICS.get_ptr_mut(&0) {
             match id {
-                0 => (*metrics).execve_count += 1,
-                1 => (*metrics).openat_count += 1,
-                2 => (*metrics).tcp_connections += 1,
-                3 => (*metrics).io_bursts += 1,
-                4 => (*metrics).process_pressure += 1,
+                0 => (*metrics).execve_count = (*metrics).execve_count.saturating_add(1),
+                1 => (*metrics).openat_count = (*metrics).openat_count.saturating_add(1),
+                2 => (*metrics).tcp_connections = (*metrics).tcp_connections.saturating_add(1),
+                3 => (*metrics).io_bursts = (*metrics).io_bursts.saturating_add(1),
+                4 => (*metrics).process_pressure = (*metrics).process_pressure.saturating_add(1),
                 _ => {}
             }
         } else {

@@ -39,14 +39,30 @@ const WRITER_ORGAN_ROLE: &str = "canonical_hot_primary";
 const SOVEREIGN_AUTHORITY_MODE: &str = "canonical_hot_primary";
 
 fn read_json(rel: &str) -> Value {
-    let path = Path::new(rel);
+    let root = std::env::var("PROJECT_ROOT")
+        .map(std::path::PathBuf::from)
+        .ok()
+        .or_else(|| std::env::current_dir().ok())
+        .unwrap_or_else(|| std::path::PathBuf::from("."));
+    let path = root.join(rel);
     if !path.exists() {
         return Value::Null;
     }
-    std::fs::read_to_string(path)
-        .ok()
-        .and_then(|s| serde_json::from_str(&s).ok())
-        .unwrap_or(Value::Null)
+    match std::fs::read_to_string(path) {
+        Ok(s) => match serde_json::from_str(&s) {
+            Ok(v) => v,
+            Err(err) => {
+                eprintln!(
+                    "[sovereign-daemon-rust] WARN: falha ao parsear JSON '{rel}': {err}"
+                );
+                Value::Null
+            }
+        },
+        Err(err) => {
+            eprintln!("[sovereign-daemon-rust] WARN: falha ao ler '{rel}': {err}");
+            Value::Null
+        }
+    }
 }
 
 fn get<'a>(v: &'a Value, keys: &[&str]) -> Option<&'a Value> {
@@ -304,32 +320,23 @@ pub fn build_full_state_with_surfaces(
     let dodeca_epsilon = get(dodeca, &["epsilon"]).and_then(finite_f64);
 
     // --- Derivados do kernel_state (IPC) + dodecatiad_live ---
-    // 2026-11-21 (Auditoria SWE-2 S3/S4):
-    // - kernel_state.phi vem em NATS (ex.: 13.75); quando > 1.0, NÃO sobrescrever
-    //   `phi` normalizado com nats crus — usar `dodeca_phi` (ou normalizar / 15.0).
-    // - `maat`/`gamma`/`omega`/`zeta` do `SystemState` usam a fórmula do kernel
-    //   (piso 0.1), distinta da díade do IntegrationLoop; preferir o valor arbitrado
-    //   de `dodeca` quando presente e preservar o do kernel em `maat_kernel_raw`/`gamma_kernel_raw`.
+    // Paridade Python↔Rust: a quádrupla e as casas canônicas preferem sempre o valor
+    // arbitrado em `dodecatiad_live.json` (IntegrationLoop) e caem para `kernel_state`
+    // (IPC) apenas como fallback. Os valores brutos do IPC ficam preservados em `*_kernel_raw`.
     let ipc_phi = get(kernel_state, &["phi"]).and_then(finite_f64);
-    let phi = match (ipc_phi, dodeca_phi) {
-        (Some(p), Some(dp)) if p > 1.0 => Some(dp),
-        (Some(p), None) if p > 1.0 => Some((p / 15.0).max(0.0)),
-        (Some(p), _) => Some(p),
-        (None, dp) => dp,
+    let phi = match (dodeca_phi, ipc_phi) {
+        (Some(dp), _) => Some(dp),
+        (None, Some(p)) if p > 1.0 => Some((p / 15.0).clamp(0.0, 1.0)),
+        (None, Some(p)) => Some(p),
+        (None, None) => None,
     };
-    let phi_raw_resolved = match ipc_phi {
-        Some(p) if p > 1.0 => Some(p),
-        _ => dodeca_phi,
-    };
-    let psi = get(kernel_state, &["psi"])
-        .and_then(finite_f64)
-        .or(dodeca_psi);
-    let sigma = get(kernel_state, &["sigma"])
-        .and_then(finite_f64)
-        .or(dodeca_sigma);
-    let epsilon = get(kernel_state, &["epsilon"])
-        .and_then(finite_f64)
-        .or(dodeca_epsilon);
+    let phi_raw_resolved = ipc_phi.or(dodeca_phi);
+    let kernel_psi = get(kernel_state, &["psi"]).and_then(finite_f64);
+    let psi = dodeca_psi.or(kernel_psi);
+    let kernel_sigma = get(kernel_state, &["sigma"]).and_then(finite_f64);
+    let sigma = dodeca_sigma.or(kernel_sigma);
+    let kernel_epsilon = get(kernel_state, &["epsilon"]).and_then(finite_f64);
+    let epsilon = dodeca_epsilon.or(kernel_epsilon);
     let kernel_maat = get(kernel_state, &["maat"]).and_then(finite_f64);
     let maat = get(dodeca, &["maat"])
         .and_then(finite_f64)
@@ -340,9 +347,16 @@ pub fn build_full_state_with_surfaces(
         .and_then(finite_f64)
         .or_else(|| get(&houses, &["gamma"]).and_then(finite_f64))
         .or(kernel_gamma);
-    let omega = get(dodeca, &["omega"])
-        .and_then(finite_f64)
-        .or_else(|| get(kernel_state, &["omega"]).and_then(finite_f64));
+    let dodeca_omega = get(dodeca, &["omega"]).and_then(finite_f64);
+    let kernel_omega = get(kernel_state, &["omega"]).and_then(finite_f64);
+    let omega = dodeca_omega.or(kernel_omega);
+    let omega_source: Value = if dodeca_omega.is_some() {
+        json!("dodecatiad_live")
+    } else if kernel_omega.is_some() {
+        json!("kernel")
+    } else {
+        Value::Null
+    };
     let aleph = get(dodeca, &["aleph"])
         .and_then(finite_f64)
         .or_else(|| get(kernel_state, &["aleph"]).and_then(finite_f64));
@@ -381,10 +395,13 @@ pub fn build_full_state_with_surfaces(
     let free_energy_v = get(kernel_state, &["free_energy"]).and_then(finite_f64);
     let complexity_v = get(kernel_state, &["complexity"]).and_then(finite_f64);
     let phase_lock_v = get(kernel_state, &["phase_lock"]).and_then(finite_f64);
-    let volition_v = get(kernel_state, &["volition"])
+    // L4A: ausente → Null + aviso explícito (sinal de contrato quebrado ou produtor ausente).
+    let volition_v: Option<String> = get(kernel_state, &["volition"])
         .and_then(Value::as_str)
-        .unwrap_or("EXISTENCE_IDLE")
-        .to_string();
+        .map(|s| s.to_string());
+    if volition_v.is_none() {
+        eprintln!("[sovereign-daemon-rust] WARN: kernel_state.volition ausente — investigar produtor/contrato");
+    }
 
     // c_plit com fallback para dodecatiad (que tem nomes diferentes)
     let c_plit_v = get(kernel_state, &["c_plit"])
@@ -513,13 +530,16 @@ pub fn build_full_state_with_surfaces(
         "phi_federated_coherence_sovereign_band": phi_federated_band,
         "psi": opt_or_null(psi),
         "psi_raw": opt_or_null(dodeca_psi),
+        "psi_kernel_raw": opt_or_null(kernel_psi),
         "sigma": opt_or_null(sigma),
         "sigma_raw": opt_or_null(dodeca_sigma),
-        "sigma_kernel_basal": opt_or_null(dodeca_sigma),
+        "sigma_kernel_basal": opt_or_null(kernel_sigma.or(dodeca_sigma)),
+        "sigma_kernel_raw": opt_or_null(kernel_sigma),
         "sigma_operational_state": opt_or_null(sigma),
         "sigma_operational_support": opt_or_null(sigma),
         "epsilon": opt_or_null(epsilon),
         "epsilon_raw": opt_or_null(dodeca_epsilon),
+        "epsilon_kernel_raw": opt_or_null(kernel_epsilon),
         "epsilon_channels": epsilon_channels.clone(),
         "epsilon_debug": get(&houses, &["epsilon_debug"]).cloned().unwrap_or(json!({})),
         "epsilon_desire": opt_or_null(epsilon_desire),
@@ -529,7 +549,7 @@ pub fn build_full_state_with_surfaces(
         "epsilon_role_state": epsilon_role_state,
         "omega_channels": omega_channels,
         "omega_raw": opt_or_null(omega),
-        "omega_source": "kernel",
+        "omega_source": omega_source,
         "gamma_raw": opt_or_null(gamma),
         "maat_raw": opt_or_null(maat),
         "gamma_kernel_raw": opt_or_null(kernel_gamma),
@@ -919,12 +939,16 @@ mod tests {
             &surfaces(&dodeca, &empty, &empty, &empty, &empty, &empty),
         );
 
-        // IPC ganha do dodeca; fallback dodeca vale quando IPC omite.
-        assert_eq!(state["phi"], json!(0.5));
-        assert_eq!(state["phi_raw"], json!(0.11));
-        assert_eq!(state["psi"], json!(0.6));
-        assert_eq!(state["sigma"], json!(0.7));
-        assert_eq!(state["epsilon"], json!(0.8));
+        // Dodeca arbitrado ganha do IPC bruto; bruto do kernel fica em *_kernel_raw / phi_raw.
+        assert_eq!(state["phi"], json!(0.11));
+        assert_eq!(state["phi_raw"], json!(0.5));
+        assert_eq!(state["psi"], json!(0.22));
+        assert_eq!(state["psi_kernel_raw"], json!(0.6));
+        assert_eq!(state["sigma"], json!(0.33));
+        assert_eq!(state["sigma_kernel_raw"], json!(0.7));
+        assert_eq!(state["sigma_kernel_basal"], json!(0.7));
+        assert_eq!(state["epsilon"], json!(0.44));
+        assert_eq!(state["epsilon_kernel_raw"], json!(0.8));
         assert_eq!(state["maat"], json!(0.42));
         assert_eq!(state["phase_lock"], json!(0.9));
         assert_eq!(state["betti_0"], json!(3));

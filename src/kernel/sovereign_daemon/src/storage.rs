@@ -26,7 +26,6 @@ impl SovereignStorage {
         if let Ok(conn) = self.connect() {
             let _ = conn.execute_batch(
                 "PRAGMA journal_mode = WAL;
-                 PRAGMA synchronous = NORMAL;
                  PRAGMA busy_timeout = 30000;
                  CREATE TABLE IF NOT EXISTS sovereign_primary_rust_shadow_snapshots (
                      id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,6 +45,11 @@ impl SovereignStorage {
                  CREATE INDEX IF NOT EXISTS idx_rust_shadow_time
                      ON sovereign_primary_rust_shadow_snapshots(recorded_at DESC);",
             );
+        } else {
+            eprintln!(
+                "[sovereign-daemon-rust] ERROR: falha ao inicializar SQLite '{}'",
+                self.db_path
+            );
         }
     }
 
@@ -55,6 +59,7 @@ impl SovereignStorage {
         }
         let conn = Connection::open(&self.db_path)?;
         conn.busy_timeout(std::time::Duration::from_millis(30000))?;
+        let _ = conn.execute_batch("PRAGMA synchronous = NORMAL;");
         Ok(conn)
     }
 
@@ -62,12 +67,13 @@ impl SovereignStorage {
     pub fn persist_snapshot(
         &self,
         cycle: u64,
+        integration_cycle: u64,
         status: &str,
         pressure: &str,
-        phi_norm: f64,
-        phi_nats: f64,
-        sigma: f64,
-        epsilon: f64,
+        phi_norm: Option<f64>,
+        phi_nats: Option<f64>,
+        sigma: Option<f64>,
+        epsilon: Option<f64>,
         payload: &Value,
     ) -> Result<(), Box<dyn std::error::Error>> {
         let conn = self.connect()?;
@@ -85,7 +91,7 @@ impl SovereignStorage {
             params![
                 now,
                 cycle as i64,
-                cycle as i64,
+                integration_cycle as i64,
                 "sovereign_primary_rust_shadow",
                 "shadow_governor",
                 status,
@@ -114,6 +120,7 @@ impl SovereignStorage {
         tmp_file.write_all(&json_bytes)?;
         tmp_file.write_all(b"\n")?;
         tmp_file.flush()?;
+        tmp_file.as_file().sync_all()?;
         tmp_file.persist(path)?;
         Ok(())
     }
@@ -146,7 +153,17 @@ mod tests {
         let storage = SovereignStorage::new(db.to_str().unwrap());
         let payload = serde_json::json!({"cycle": 42, "probe": true});
         storage
-            .persist_snapshot(42, "ok", "none", 0.9, 5000.0, 1.0, 0.05, &payload)
+            .persist_snapshot(
+                42,
+                42,
+                "ok",
+                "none",
+                Some(0.9),
+                Some(5000.0),
+                Some(1.0),
+                Some(0.05),
+                &payload,
+            )
             .unwrap();
         let conn = storage.connect().unwrap();
         let (cycle, status, body): (i64, String, String) = conn
